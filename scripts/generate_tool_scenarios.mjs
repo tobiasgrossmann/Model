@@ -5,7 +5,7 @@
 // carries the RAG snippets that match the latest user message, as in the app.
 //
 // Usage:
-//   node scripts/generate_tool_scenarios.mjs [--per-language 100] [--seed 1] [--out out/tool_scenarios.jsonl] [--no-rag]
+//   node scripts/generate_tool_scenarios.mjs [--per-language 100] [--seed 1] [--out out/work/2_tool_scenarios.jsonl] [--no-rag]
 
 import path from "node:path";
 import {
@@ -21,7 +21,7 @@ const arg = (name, def) => {
 };
 const PER_LANG = Number(arg("per-language", 100));
 const SEED = Number(arg("seed", 1));
-const OUT = path.resolve(ROOT, arg("out", "out/work/tool_scenarios.jsonl"));
+const OUT = path.resolve(ROOT, arg("out", "out/work/2_tool_scenarios.jsonl"));
 const USE_RAG = !argv.includes("--no-rag");
 const MAX_TOOL_TOKENS = 480; // rough budget for a save-tool JSON (chars / 3)
 

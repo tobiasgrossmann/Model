@@ -9,14 +9,14 @@ node run_generation_campaign.mjs --target 2000 --count 1 --fresh
 ```bash
 node run_generation_campaign.mjs --target 2000
 ```
-Stop it with Ctrl+C whenever you like. The file to fine-tune on is always **`out/training_final.jsonl`**: one `{"messages":[...]}` per line in the exact format the app uses at runtime (app system prompts, ```` ```tool ```` blocks, RAG snippets), cleaned and deduplicated.
+Stop it with Ctrl+C whenever you like. The file to fine-tune on is always **`out/finetune_data.jsonl`**: one `{"messages":[...]}` per line in the exact format the app uses at runtime (app system prompts, ```` ```tool ```` blocks, RAG snippets), cleaned and deduplicated.
 
-It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else in `out/` is intermediate data; `out/work/` holds the build steps and `out/work/app_training_report.json` the quality metrics.
+It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else in `out/` is intermediate data; `out/work/` holds the build steps and `out/work/report.json` the quality metrics.
 
 What the campaign mixes together:
 - guardrail conversations from `generate.mjs` (converted to the app format),
 - RAG-grounded answers citing `[file.md]` (`--rag-per-cycle 8` per language and cycle, `0` = off),
-- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/tool_scenarios.jsonl`.
+- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/2_tool_scenarios.jsonl`.
 
 `--fresh` clears all generated data including `out/work/`.
 

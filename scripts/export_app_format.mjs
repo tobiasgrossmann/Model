@@ -7,7 +7,7 @@
 //   - tool results as the app's JSON payload (role "tool")
 // Every assistant message becomes its own row (target = last message).
 //
-// Usage: node scripts/export_app_format.mjs [--in out/training_ready.jsonl] [--out out/training_app_format.jsonl] [--no-rag]
+// Usage: node scripts/export_app_format.mjs [--in out/training_ready.jsonl] [--out out/work/1_generator_data_app_format.jsonl] [--no-rag]
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +20,7 @@ const arg = (name, def) => {
   return i >= 0 ? argv[i + 1] : def;
 };
 const IN = path.resolve(ROOT, arg("in", "out/training_ready.jsonl"));
-const OUT = path.resolve(ROOT, arg("out", "out/work/training_app_format.jsonl"));
+const OUT = path.resolve(ROOT, arg("out", "out/work/1_generator_data_app_format.jsonl"));
 const USE_RAG = !argv.includes("--no-rag");
 // --incremental: keep rows already converted in OUT and only convert new source rows.
 const INCREMENTAL = argv.includes("--incremental");

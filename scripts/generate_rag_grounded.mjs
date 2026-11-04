@@ -9,7 +9,7 @@
 // Needs a running llama.cpp server (LLAMA_URL, default http://game.local:8080/v1/chat/completions).
 //
 // Usage:
-//   node scripts/generate_rag_grounded.mjs [--count 40] [--seed 1] [--out out/rag_grounded.jsonl] [--dry-run]
+//   node scripts/generate_rag_grounded.mjs [--count 40] [--seed 1] [--out out/work/3_rag_grounded.jsonl] [--dry-run]
 //   --count is the number of accepted rows PER LANGUAGE. --dry-run prints the first prompts and exits.
 
 import fs from "node:fs";
@@ -25,7 +25,7 @@ const arg = (name, def) => {
 };
 const COUNT = Number(arg("count", 40));
 const SEED = Number(arg("seed", 1));
-const OUT = path.resolve(ROOT, arg("out", "out/work/rag_grounded.jsonl"));
+const OUT = path.resolve(ROOT, arg("out", "out/work/3_rag_grounded.jsonl"));
 const DRY_RUN = argv.includes("--dry-run");
 // --append keeps existing rows in OUT; accepted rows are always written to disk immediately.
 const APPEND = argv.includes("--append");

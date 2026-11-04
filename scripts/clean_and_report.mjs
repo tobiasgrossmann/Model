@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Merges, cleans and measures app-format training data.
 //
-// Inputs (those that exist): out/work/training_app_format.jsonl, out/work/tool_scenarios.jsonl, out/work/rag_grounded.jsonl
-// Output: out/training_final.jsonl (messages only, the file to train on); the rest goes to out/work/
+// Inputs (those that exist): out/work/1_generator_data_app_format.jsonl, out/work/2_tool_scenarios.jsonl, out/work/3_rag_grounded.jsonl
+// Output: out/finetune_data.jsonl (messages only, the file to train on); the rest goes to out/work/
 //
-// Usage: node scripts/clean_and_report.mjs [--in a.jsonl,b.jsonl] [--out out/training_final.jsonl]
+// Usage: node scripts/clean_and_report.mjs [--in a.jsonl,b.jsonl] [--out out/finetune_data.jsonl]
 //          [--max-dup-generator 1] [--max-dup-template 15] [--eval tests/tool_eval/cases.json]
 
 import fs from "node:fs";
@@ -17,18 +17,18 @@ const arg = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : def;
 };
-const DEFAULT_INPUTS = ["out/work/training_app_format.jsonl", "out/work/tool_scenarios.jsonl", "out/work/rag_grounded.jsonl"];
+const DEFAULT_INPUTS = ["out/work/1_generator_data_app_format.jsonl", "out/work/2_tool_scenarios.jsonl", "out/work/3_rag_grounded.jsonl"];
 const INPUTS = arg("in", DEFAULT_INPUTS.join(",")).split(",").map((p) => path.resolve(ROOT, p)).filter((p) => fs.existsSync(p));
 // OUT is the file to train on: only {"messages":[...]} per line (Unsloth/TRL ready).
 // The same rows with metadata (id, language, scenario, ...) go to out/work/.
-const OUT = path.resolve(ROOT, arg("out", "out/training_final.jsonl"));
-const RICH = path.resolve(ROOT, "out/work/training_app_final.jsonl");
-const REMOVED = path.resolve(ROOT, "out/work/app_training_removed.jsonl");
-const REPORT = path.resolve(ROOT, "out/work/app_training_report.json");
+const OUT = path.resolve(ROOT, arg("out", "out/finetune_data.jsonl"));
+const RICH = path.resolve(ROOT, "out/work/finetune_data_with_metadata.jsonl");
+const REMOVED = path.resolve(ROOT, "out/work/removed_rows.jsonl");
+const REPORT = path.resolve(ROOT, "out/work/report.json");
 const MAX_DUP_GEN = Number(arg("max-dup-generator", 1));
 const MAX_DUP_TEMPLATE = Number(arg("max-dup-template", 15));
 const DROP_SUSPECTS = argv.includes("--drop-suspects");
-const SUSPECTS = path.resolve(ROOT, "out/work/app_training_suspects.jsonl");
+const SUSPECTS = path.resolve(ROOT, "out/work/suspect_rows.jsonl");
 const EVAL_FILE = path.resolve(ROOT, arg("eval", "tests/tool_eval/cases.json"));
 
 const TOOL_NAMES = new Set(appTools().map((t) => t.function.name));
@@ -90,7 +90,7 @@ function detectLanguageMismatch(row) {
 
 // The answer should share at least one content stem with the conversation's user turns.
 // This is only a hint (short canned guardrail answers often trigger it), so suspects are
-// written to out/app_training_suspects.jsonl and only dropped with --drop-suspects.
+// written to out/suspect_rows.jsonl and only dropped with --drop-suspects.
 function qaMismatch(row) {
   const last = row.messages.at(-1).content;
   if (last.startsWith("```tool")) return false;

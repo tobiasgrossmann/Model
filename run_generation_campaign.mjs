@@ -6,7 +6,7 @@
 //   node run_generation_campaign.mjs --target 2000
 //   node run_generation_campaign.mjs --target 2000 --fresh
 //
-// The only file to train on is out/training_final.jsonl. It is rebuilt after the warm-up,
+// The only file to train on is out/finetune_data.jsonl. It is rebuilt after the warm-up,
 // after every fill cycle and when the run is stopped (Ctrl+C), so you can stop at any time.
 // Everything else in out/ (incl. out/work/) is intermediate data.
 //
@@ -96,7 +96,7 @@ function resetOutFiles() {
     fs.writeFileSync(path.join(OUT_DIR, name), "", "utf8");
   }
   fs.rmSync(path.join(OUT_DIR, "work"), { recursive: true, force: true });
-  fs.rmSync(path.join(OUT_DIR, "training_final.jsonl"), { force: true });
+  fs.rmSync(path.join(OUT_DIR, "finetune_data.jsonl"), { force: true });
 }
 
 function readLanguageCounts() {
@@ -142,15 +142,15 @@ function readLanguageCounts() {
 let currentChild = null;
 let stopping = false;
 
-// Builds out/training_final.jsonl from everything generated so far (no LLM needed, incremental).
+// Builds out/finetune_data.jsonl from everything generated so far (no LLM needed, incremental).
 function finalize(reason) {
   if (path.resolve(OUT_DIR) !== path.resolve("./out")) {
     console.log(`(final training file skipped: OUT_DIR=${OUT_DIR} is not ./out)`);
     return;
   }
-  console.log(`\nBuilding out/training_final.jsonl (${reason}) ...`);
+  console.log(`\nBuilding out/finetune_data.jsonl (${reason}) ...`);
   const steps = [];
-  if (!fs.existsSync(path.join(OUT_DIR, "work", "tool_scenarios.jsonl"))) {
+  if (!fs.existsSync(path.join(OUT_DIR, "work", "2_tool_scenarios.jsonl"))) {
     steps.push(["scripts/generate_tool_scenarios.mjs", "--per-language", "120"]);
   }
   steps.push(["scripts/export_app_format.mjs", "--incremental"]);
