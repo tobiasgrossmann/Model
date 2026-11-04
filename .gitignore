@@ -1,1 +1,3 @@
 .build
+# Built by App/build_llama_xcframework.sh (too large for git)
+App/FitCoachApp/Frameworks/llama.xcframework/

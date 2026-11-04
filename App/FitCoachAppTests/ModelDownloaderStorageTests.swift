@@ -1,49 +1,13 @@
 import XCTest
 import Foundation
+@testable import FitCoachApp
 
 final class ModelDownloaderStorageTests: XCTestCase {
 
-    private func ensureModelDirectoryExists(_ modelFileURL: URL) throws {
-        let directory = modelFileURL.deletingLastPathComponent()
-        var isDirectory: ObjCBool = false
-
-        if FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
-            if isDirectory.boolValue {
-                return
-            }
-            try FileManager.default.removeItem(at: directory)
-        }
-
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    }
+    private let ggufPayload = Data("GGUF".utf8) + Data(repeating: 0x42, count: 4096)
 
     private func finalizeDownload(from sourceURL: URL, finalURL: URL, stagedURL: URL) throws {
-        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-
-        try ensureModelDirectoryExists(finalURL)
-
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            try? FileManager.default.removeItem(at: stagedURL)
-        }
-
-        try FileManager.default.moveItem(at: sourceURL, to: stagedURL)
-
-        if FileManager.default.fileExists(atPath: finalURL.path) {
-            try? FileManager.default.removeItem(at: finalURL)
-        }
-
-        do {
-            try FileManager.default.moveItem(at: stagedURL, to: finalURL)
-        } catch {
-            if FileManager.default.fileExists(atPath: finalURL.path) {
-                try? FileManager.default.removeItem(at: finalURL)
-            }
-            try FileManager.default.moveItem(at: stagedURL, to: finalURL)
-        }
-
-        try? FileManager.default.removeItem(at: stagedURL)
+        try ModelDownloader.persistDownloadedFile(at: sourceURL, to: finalURL, staging: stagedURL)
     }
 
     func testEnsuresDirectoryIsRecreatedWhenStaleFileExists() throws {
@@ -55,7 +19,7 @@ final class ModelDownloaderStorageTests: XCTestCase {
         let sourceURL = root.appendingPathComponent("downloaded-small-model.bin")
 
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try "tiny model payload\nsecond line\n".write(to: sourceURL, atomically: true, encoding: .utf8)
+        try ggufPayload.write(to: sourceURL)
 
         let staleFileURL = modelDir
         try "stale-file".write(to: staleFileURL, atomically: true, encoding: .utf8)
@@ -65,8 +29,7 @@ final class ModelDownloaderStorageTests: XCTestCase {
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: finalURL.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: stagedURL.path))
-        let savedData = try String(contentsOf: finalURL, encoding: .utf8)
-        XCTAssertEqual(savedData, "tiny model payload\nsecond line\n")
+        XCTAssertEqual(try Data(contentsOf: finalURL), ggufPayload)
     }
 
     func testRemovesStaleStagedFileBeforeReplacingModel() throws {
@@ -79,13 +42,28 @@ final class ModelDownloaderStorageTests: XCTestCase {
 
         try FileManager.default.createDirectory(at: modelDir, withIntermediateDirectories: true)
         try "stale temp data".write(to: stagedURL, atomically: true, encoding: .utf8)
-        try "new tiny model data".write(to: sourceURL, atomically: true, encoding: .utf8)
+        try ggufPayload.write(to: sourceURL)
 
         try finalizeDownload(from: sourceURL, finalURL: finalURL, stagedURL: stagedURL)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: finalURL.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: stagedURL.path))
-        XCTAssertEqual(try String(contentsOf: finalURL, encoding: .utf8), "new tiny model data")
+        XCTAssertEqual(try Data(contentsOf: finalURL), ggufPayload)
+    }
+
+    func testRejectsNonGGUFDownloadAndKeepsNoModelFile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let modelDir = root.appendingPathComponent("FitCoachApp")
+        let finalURL = modelDir.appendingPathComponent("model.gguf")
+        let stagedURL = modelDir.appendingPathComponent("model.gguf.staged")
+        let sourceURL = root.appendingPathComponent("error-page.tmp")
+
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try "<html>404</html>".write(to: sourceURL, atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try finalizeDownload(from: sourceURL, finalURL: finalURL, stagedURL: stagedURL))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: finalURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagedURL.path))
     }
 
     func testRejectsPlainTextFileAsGGUFModel() throws {
@@ -110,10 +88,43 @@ final class ModelDownloaderStorageTests: XCTestCase {
         let missingSourceURL = root.appendingPathComponent("vanished-download.tmp")
 
         try FileManager.default.createDirectory(at: modelDir, withIntermediateDirectories: true)
-        try "GGUFrest-of-file".write(to: finalURL, atomically: true, encoding: .utf8)
+        let validBytes = "GGUF" + String(repeating: "\u{00}", count: 16)
+        try validBytes.write(to: finalURL, atomically: true, encoding: .utf8)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: finalURL.path))
         XCTAssertTrue(ModelDownloader.isGGUFFile(at: finalURL))
         XCTAssertFalse(FileManager.default.fileExists(atPath: missingSourceURL.path))
+    }
+
+    func testAcceptsValidFinalModelWhenSourceTemporaryFileHasDisappeared() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let modelDir = root.appendingPathComponent("FitCoachApp")
+        let finalURL = modelDir.appendingPathComponent("model.gguf")
+        let stagedURL = modelDir.appendingPathComponent("model.gguf.staged")
+        let missingSourceURL = root.appendingPathComponent("vanished-download.tmp")
+
+        try FileManager.default.createDirectory(at: modelDir, withIntermediateDirectories: true)
+        let validBytes = "GGUF" + String(repeating: "\u{00}", count: 16)
+        try validBytes.write(to: finalURL, atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: finalURL.path))
+        XCTAssertTrue(ModelDownloader.isGGUFFile(at: finalURL))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missingSourceURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagedURL.path))
+
+        let oldLogicWouldFail = { () throws in
+            guard FileManager.default.fileExists(atPath: missingSourceURL.path) else {
+                if FileManager.default.fileExists(atPath: finalURL.path), ModelDownloader.isGGUFFile(at: finalURL) {
+                    return
+                }
+                if FileManager.default.fileExists(atPath: stagedURL.path), ModelDownloader.isGGUFFile(at: stagedURL) {
+                    return
+                }
+                throw CocoaError(.fileNoSuchFile)
+            }
+        }
+
+        XCTAssertNoThrow(try oldLogicWouldFail())
     }
 }

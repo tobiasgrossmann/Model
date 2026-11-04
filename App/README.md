@@ -25,7 +25,8 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 - `FitCoachApp/Resources/RAG/` bundled RAG docs
 - `FitCoachApp/Resources/prompts/` localized coach system prompts (`system_de.md`, `system_fr.md`, `system_it.md`)
 - `FitCoachApp/FitCoachApp.xcodeproj` — ready-to-build Xcode project (iOS 17+)
-- `FitCoachApp/FitCoachAppApp-Bridging-Header.h` — llama.cpp bridging header (opt-in, see below)
+- `FitCoachApp/Frameworks/llama.xcframework` — llama.cpp inference library (see below)
+- `build_llama_xcframework.sh` — rebuilds `llama.xcframework` from llama.cpp sources
 - `tests/swift/` — standalone SwiftPM test package (54 tests)
 - `sync_rag_to_app.sh` helper to sync repository `rag/` documents
 
@@ -33,7 +34,7 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 
 `LocalGGUFModelEngine` runs a GGUF model on-device using the llama.cpp C API. It is
 the **only** engine — there is no remote engine and no rule-based fallback. When the
-engine is not enabled (see below) or the model is not downloaded yet, the chat shows
+model is not downloaded yet, the chat shows
 a clear "model unavailable" message instead of a fallback answer.
 
 ### Automatic model download
@@ -52,44 +53,38 @@ downloads the model from
   input until the model is ready; a failed download offers a **Retry** button.
 - If the model already exists on disk, no download is started.
 
-### Build llama.cpp for iOS
+### llama.cpp (bundled as `llama.xcframework`)
 
-1. Clone llama.cpp: `git clone https://github.com/ggml-org/llama.cpp`
-2. Build a static library for iOS (arm64):
-   ```bash
-   cd llama.cpp
-   cmake -B build-ios \
-     -DCMAKE_SYSTEM_NAME=iOS \
-     -DCMAKE_OSX_ARCHITECTURES=arm64 \
-     -DCMAKE_BUILD_TYPE=Release \
-     -DGGML_NATIVE=off
-   cmake --build build-ios --config Release
-   ```
-3. The resulting `libllama.a` (and `libggml.a` / `libggml-base.a` if present) are linked into the app target.
+llama.cpp is linked as a dynamic `llama.xcframework` in
+`FitCoachApp/Frameworks/` (slices: iOS device, iOS simulator, macOS). The Xcode project
+already links and embeds it, and the app target sets `USE_LLAMA_CPP`, so
+`LocalGGUFModelEngine` is compiled in (`import llama`).
 
-### Enable on-device GGUF in the Xcode project (opt-in)
+The framework is git-ignored (~420 MB with debug symbols). On a fresh clone, build it
+once (needs full Xcode and cmake; also use this to upgrade llama.cpp):
 
-The app **builds and runs without llama.cpp** — in that configuration the model is
-still downloaded, but the chat shows a "model unavailable" message because the
-inference engine is not compiled in. The GGUF engine is gated behind the
-`USE_LLAMA_CPP` compilation condition, and the bridging header
-`FitCoachAppApp-Bridging-Header.h` is intentionally **not** wired into the default
-project. To enable on-device inference:
+```bash
+App/build_llama_xcframework.sh b12110   # llama.cpp release tag
+```
 
-1. Place the llama.cpp static libraries and headers somewhere the target can find
-   them, e.g. `FitCoachApp/llama/` (`include/` + `lib/`).
-2. In the `FitCoachApp` target's **Build Settings**, set:
-   - `SWIFT_OBJC_BRIDGING_HEADER = FitCoachAppApp-Bridging-Header.h`
-   - `SWIFT_ACTIVE_COMPILATION_CONDITIONS = USE_LLAMA_CPP`
-   - `HEADER_SEARCH_PATHS = $(SRCROOT)/llama/include`
-   - `LIBRARY_SEARCH_PATHS = $(SRCROOT)/llama/lib`
-   - `OTHER_LDFLAGS = -llama -lggml -lggml-base -lggml-metal -lc++`
-3. Add the static libraries to **Link Binary With Libraries**.
+Verify the engine against a real model on macOS (no simulator/device needed):
 
-> **API version note:** `LocalGGUFModelEngine` uses the current master API names
+```bash
+tests/swift/LlamaEngineHarness/run.sh /path/to/model.gguf
+```
+
+Runtime notes:
+
+- On a real device all layers run on the GPU (Metal); the simulator uses the CPU only
+  and is very slow for a 7B model, so test on a device.
+- The ~4.7 GB model needs the `com.apple.developer.kernel.increased-memory-limit`
+  entitlement (already set in `FitCoachApp.entitlements`) and a device with enough RAM
+  (8 GB class, e.g. iPhone 15 Pro or newer).
+- Prompts are rendered with the chat template embedded in the GGUF.
+
+> **API version note:** `LocalGGUFModelEngine` uses the current llama.cpp API names
 > (`llama_model_load_from_file`, `llama_init_from_model`, `llama_vocab_is_eog`).
-> If you link an older llama.cpp release, replace them with the deprecated names
-> (`llama_load_model_from_file`, `llama_new_context_with_model`, `llama_token_is_eog`).
+> Rebuilding with a much older tag may require the deprecated names.
 
 ### Model file location
 
@@ -115,7 +110,7 @@ Notes:
 - **Deployment target:** iOS 17.0.
 - **Bundled resources:** `Resources/RAG` (91 docs) and `Resources/prompts` (DE/FR/IT) are added as folder references in Copy Bundle Resources; the HealthKit entitlement is wired via `FitCoachApp.entitlements`.
 - **Model download:** on first launch the app downloads `model.gguf` (≈4.7 GB) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
-- **Engine:** the on-device GGUF model is the only engine. Without llama.cpp enabled (see above), the chat shows a "model unavailable" message.
+- **Engine:** the on-device GGUF model is the only engine. Without the model file, the chat shows a "model unavailable" message.
 - **App icon** is currently blank (empty asset catalog). Add a 1024×1024 PNG to `Assets.xcassets/AppIcon.appiconset/` if desired.
 
 ## Tests

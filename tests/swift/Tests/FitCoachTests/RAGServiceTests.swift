@@ -165,4 +165,28 @@ final class RAGServiceTests: XCTestCase {
         XCTAssertEqual(hits.count, 1)
         XCTAssertEqual(hits[0].excerpt, "Line one Line two")
     }
+
+    // MARK: - stopwords / small talk
+
+    func testContentTokensDropsStopwordsAndGreetings() {
+        XCTAssertEqual(RAGService.contentTokens("Wie gehts dir?"), [])
+        XCTAssertEqual(RAGService.contentTokens("Hallo, wie geht's?"), [])
+        XCTAssertEqual(RAGService.contentTokens("Wie viel Protein brauche ich?"), ["protein", "brauche"])
+        XCTAssertEqual(RAGService.contentTokens("How are you?"), [])
+    }
+
+    func testSmallTalkReturnsNoDocuments() {
+        // Chunk text contains the small-talk words, as nearly every German document does.
+        let chunks = [chunk("087_meditation.md", "Meditation", "Wie du dir Ruhe gönnst", ["wie", "du", "dir", "ruhe", "gehts"])]
+        XCTAssertEqual(RAGService.shared.search(query: "Wie gehts dir", limit: 3, chunks: chunks).count, 0)
+    }
+
+    func testTopicQueryStillFindsDocumentDespiteStopwords() {
+        let chunks = [
+            chunk("051_protein.md", "Protein", "Protein Bedarf", ["protein", "bedarf", "wie", "viel"]),
+            chunk("087_meditation.md", "Meditation", "Wie du dir Ruhe gönnst", ["wie", "du", "dir", "ruhe"]),
+        ]
+        let hits = RAGService.shared.search(query: "Wie viel Protein brauche ich?", limit: 3, chunks: chunks)
+        XCTAssertEqual(hits.map(\.fileName), ["051_protein.md"])
+    }
 }

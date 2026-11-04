@@ -1,23 +1,17 @@
 import Foundation
 
-// This engine depends on the llama.cpp C API (linked via a bridging header and
-// static libraries). It is only compiled when the `USE_LLAMA_CPP` compilation
-// condition is set (see the app target's SWIFT_ACTIVE_COMPILATION_CONDITIONS).
-// Without llama.cpp the app still builds and runs using the remote engine and
-// the rule-based fallback in ChatViewModel.
+// This engine depends on the llama.cpp C API, provided by `llama.xcframework`
+// (App/FitCoachApp/Frameworks, see App/README.md). It is only compiled when the
+// `USE_LLAMA_CPP` compilation condition is set, which the app target does by
+// default. Without llama.cpp the app still builds; ChatViewModel then reports
+// that the local model is unavailable.
 #if USE_LLAMA_CPP
+import llama
 
 /// On-device GGUF inference engine backed by the llama.cpp C API.
 ///
-/// Requirements (see App/README.md for build steps):
-/// - Build llama.cpp as a static library for iOS (CMake, arm64-apple-ios).
-/// - Link `libllama.a` plus the ggml libraries into the app target.
-/// - Add a bridging header that includes `llama.h`.
-///
-/// API generation: this file uses the current llama.cpp master API
+/// API generation: this file uses the current llama.cpp API
 /// (`llama_model_load_from_file`, `llama_init_from_model`, `llama_vocab_is_eog`).
-/// If you link an older release, swap in the deprecated names
-/// (`llama_load_model_from_file`, `llama_new_context_with_model`, `llama_token_is_eog`).
 ///
 /// Tool calling: GGUF models do not natively support OpenAI-style tool calls.
 /// This engine injects a strict tool protocol into the prompt and parses a
@@ -35,8 +29,8 @@ final class LocalGGUFModelEngine: ModelEngine {
 
     // MARK: - llama.cpp state (touched only on engineQueue)
 
-    private var model: UnsafeMutablePointer<llama_model>?
-    private var ctx: UnsafeMutablePointer<llama_context>?
+    private var model: OpaquePointer?
+    private var ctx: OpaquePointer?
     private var sampler: UnsafeMutablePointer<llama_sampler>?
     private var backendInitialized = false
 
@@ -109,7 +103,11 @@ final class LocalGGUFModelEngine: ModelEngine {
         }
 
         var modelParams = llama_model_default_params()
-        modelParams.n_gpu_layers = 0 // CPU-only on device
+        #if targetEnvironment(simulator)
+        modelParams.n_gpu_layers = 0 // Metal is not usable in the simulator
+        #else
+        modelParams.n_gpu_layers = 999 // offload everything to the GPU (Metal)
+        #endif
         guard let m = llama_model_load_from_file(path.path, modelParams) else {
             throw ModelEngineError.modelLoadFailed(path.path)
         }
@@ -172,7 +170,7 @@ final class LocalGGUFModelEngine: ModelEngine {
 
         let prompt = makePrompt(messages: messages, tools: tools, model: model)
         let maxPromptTokens = Int32(llama_n_ctx(ctx)) - 1
-        let tokens = tokenize(prompt, vocab: vocab, maxTokens: maxPromptTokens)
+        var tokens = tokenize(prompt, vocab: vocab, maxTokens: maxPromptTokens)
         guard !tokens.isEmpty else {
             throw ModelEngineError.badResponse
         }
@@ -182,11 +180,11 @@ final class LocalGGUFModelEngine: ModelEngine {
         var offset = 0
         while offset < tokens.count {
             let n = min(nBatch, tokens.count - offset)
-            let rc: Int32
+            var rc: Int32 = 0
             tokens.withUnsafeMutableBufferPointer { buf in
-                var batch = llama_batch_get_one(buf.baseAddress!.advanced(by: offset), Int32(n))
+                // llama_batch_get_one wraps the pointer; it must not be freed.
+                let batch = llama_batch_get_one(buf.baseAddress!.advanced(by: offset), Int32(n))
                 rc = llama_decode(ctx, batch)
-                llama_batch_free(batch)
             }
             guard rc == 0 else {
                 throw ModelEngineError.modelLoadFailed("prompt decode failed (rc=\(rc))")
@@ -215,9 +213,9 @@ final class LocalGGUFModelEngine: ModelEngine {
             if GGUFToolProtocol.hasCompleteToolBlock(output) { break }
 
             var t = token
-            var batch = llama_batch_get_one(&t, 1)
-            let rc = llama_decode(ctx, batch)
-            llama_batch_free(batch)
+            let rc = withUnsafeMutablePointer(to: &t) { ptr in
+                llama_decode(ctx, llama_batch_get_one(ptr, 1))
+            }
             guard rc == 0 else { break }
         }
 
@@ -230,7 +228,7 @@ final class LocalGGUFModelEngine: ModelEngine {
 
     // MARK: - Prompt building
 
-    private func makePrompt(messages: [ChatMessage], tools: [ToolSpec], model: UnsafeMutablePointer<llama_model>) -> String {
+    private func makePrompt(messages: [ChatMessage], tools: [ToolSpec], model: OpaquePointer) -> String {
         var msgs = messages
         if !tools.isEmpty {
             msgs.insert(ChatMessage(role: .system, content: GGUFToolProtocol.toolInstructions(tools)), at: 0)
@@ -238,7 +236,11 @@ final class LocalGGUFModelEngine: ModelEngine {
 
         if let tmpl = llama_model_chat_template(model, nil) {
             // Keep C strings alive for the duration of the template call.
-            let cStrings = msgs.flatMap { [$0.role.rawValue, $0.content] }.map { strdup($0)! }
+            var cStrings: [UnsafeMutablePointer<CChar>] = []
+            for m in msgs {
+                cStrings.append(strdup(m.role.rawValue)!)
+                cStrings.append(strdup(m.content)!)
+            }
             defer { cStrings.forEach { free($0) } }
 
             var cMsgs: [llama_chat_message] = []
@@ -255,11 +257,11 @@ final class LocalGGUFModelEngine: ModelEngine {
                 var buf = [CChar](repeating: 0, count: Int(size) + 1)
                 let written = cMsgs.withUnsafeBufferPointer { ptr in
                     buf.withUnsafeMutableBufferPointer { out in
-                        llama_chat_apply_template(tmpl, ptr.baseAddress, ptr.count, true, out.baseAddress, out.count)
+                        llama_chat_apply_template(tmpl, ptr.baseAddress, ptr.count, true, out.baseAddress, Int32(out.count))
                     }
                 }
                 if written > 0 {
-                    return String(decoding: buf.prefix(Int(written)), as: UTF8.self)
+                    return String(decoding: buf.prefix(Int(written)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
                 }
             }
         }
@@ -268,14 +270,14 @@ final class LocalGGUFModelEngine: ModelEngine {
         return msgs.map { "\n\n### \($0.role.rawValue)\n\($0.content)" }.joined() + "\n\n### assistant\n"
     }
 
-    private func tokenize(_ text: String, vocab: UnsafePointer<llama_vocab>, maxTokens: Int32) -> [llama_token] {
+    private func tokenize(_ text: String, vocab: OpaquePointer, maxTokens: Int32) -> [llama_token] {
         var text = text
         for _ in 0..<3 {
             let utf8 = Array(text.utf8)
             var buffer = [llama_token](repeating: 0, count: Int(maxTokens))
             let needed = utf8.withUnsafeBufferPointer { buf in
                 buffer.withUnsafeMutableBufferPointer { out in
-                    llama_tokenize(vocab, buf.baseAddress, Int32(buf.count), out.baseAddress, Int32(out.count), false, false)
+                    llama_tokenize(vocab, buf.baseAddress, Int32(buf.count), out.baseAddress, Int32(out.count), false, true)
                 }
             }
             if needed >= 0 {

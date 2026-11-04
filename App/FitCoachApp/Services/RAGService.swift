@@ -38,7 +38,9 @@ final class RAGService {
     /// Testable variant of `search` over an explicit chunk list (the
     /// production `search` uses the chunks indexed from the bundled docs).
     func search(query: String, limit: Int = 3, chunks: [Chunk]) -> [DocumentHit] {
-        let queryTokens = Set(Self.tokens(query))
+        // Stopwords are dropped from the query: otherwise small talk like
+        // "Wie gehts dir" matches every document containing "wie" / "dir".
+        let queryTokens = Set(Self.contentTokens(query))
         guard !queryTokens.isEmpty else { return [] }
 
         var scored: [(chunk: Chunk, score: Double)] = []
@@ -56,10 +58,13 @@ final class RAGService {
             return a.score > b.score
         }
 
-        // Keep only the best chunk per document.
+        // Keep only the best chunk per document. Hits scoring below half of the
+        // best hit are dropped: they are usually incidental word matches.
+        let minScore = (scored.first?.score ?? 0) * 0.5
         var seenFiles = Set<String>()
         var hits: [DocumentHit] = []
         for (chunk, score) in scored {
+            guard score >= minScore else { break }
             guard seenFiles.insert(chunk.fileName).inserted else { continue }
             let excerpt = chunk.text.prefix(700)
                 .replacingOccurrences(of: "\n", with: " ")
@@ -124,6 +129,43 @@ final class RAGService {
             .split(separator: " ")
             .map(String.init)
             .filter { $0.count > 1 }
+    }
+
+    /// Function words and greetings (DE/EN/FR/IT, diacritics already folded)
+    /// that carry no topic information. Used for queries only; documents keep
+    /// all their tokens.
+    static let stopwords: Set<String> = [
+        // German
+        "wie", "was", "wer", "wo", "wann", "warum", "wieso", "weshalb", "welche", "welcher", "welches",
+        "ich", "du", "er", "sie", "es", "wir", "ihr", "mich", "dich", "mir", "dir", "uns", "euch", "ihm", "ihn",
+        "mein", "meine", "meinen", "meinem", "dein", "deine", "deinen", "unser", "unsere",
+        "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines",
+        "und", "oder", "aber", "denn", "wenn", "dass", "als", "ob", "auch", "nicht", "nur", "noch", "sehr", "mehr",
+        "ist", "sind", "bin", "bist", "war", "waren", "hat", "habe", "haben", "hast", "wird", "werden", "geht", "gehts",
+        "kann", "kannst", "konnen", "soll", "sollte", "muss", "musst", "mussen", "darf", "will", "viel", "viele",
+        "mit", "von", "zu", "zum", "zur", "fur", "auf", "im", "an", "am", "bei", "nach", "aus", "um", "uber", "vor",
+        "beim", "vom", "ins", "ans", "hilft", "heute", "jetzt", "gerade",
+        "hallo", "hi", "hey", "moin", "servus", "danke", "bitte", "tschuss", "gruezi",
+        // English
+        "the", "and", "but", "is", "are", "am", "was", "were", "be", "been", "do", "does", "did",
+        "how", "what", "why", "when", "where", "who", "which", "you", "your", "yours", "me", "my", "we", "our",
+        "it", "its", "this", "that", "these", "those", "to", "of", "in", "on", "at", "for", "with", "from", "by",
+        "can", "could", "should", "would", "will", "have", "has", "had", "not", "if", "about", "today", "now",
+        "hello", "thanks", "thank", "please", "bye",
+        // French
+        "le", "la", "les", "un", "une", "des", "du", "de", "et", "ou", "mais", "est", "sont", "suis", "es", "etes",
+        "je", "tu", "il", "elle", "nous", "vous", "ils", "elles", "te", "se", "ce", "cette", "ces",
+        "mon", "ma", "mes", "ton", "ta", "tes", "que", "qui", "quoi", "comment", "pourquoi", "quand",
+        "dans", "sur", "avec", "pour", "par", "pas", "ne", "plus", "tres", "bonjour", "salut", "merci", "va", "ca",
+        // Italian
+        "il", "lo", "gli", "uno", "di", "da", "con", "su", "per", "tra", "fra", "ma", "che", "chi", "come", "cosa",
+        "perche", "quando", "sono", "sei", "siamo", "io", "lui", "lei", "noi", "voi", "loro", "mi", "ti", "ci", "vi",
+        "mio", "tuo", "ciao", "grazie", "prego", "non", "piu", "molto",
+    ]
+
+    /// Query tokens that carry topic information (tokens minus stopwords).
+    static func contentTokens(_ text: String) -> [String] {
+        tokens(text).filter { !stopwords.contains($0) }
     }
 
     /// Token-overlap score: hits / sqrt(|query| * |doc|).

@@ -10,6 +10,9 @@ import Combine
 /// temp-file races, and state drift between multiple in-flight tasks.
 @MainActor
 final class ModelDownloader: NSObject, ObservableObject {
+    private static func log(_ level: String, _ message: String) {
+        print("[ModelDownloader] [\(level)] \(message)")
+    }
 
     enum State: Equatable {
         case idle
@@ -54,7 +57,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     private var retryAttempt = 0
     private let maxRetryAttempts = 4
 
-    static var modelFileURL: URL {
+    nonisolated static var modelFileURL: URL {
         let base = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)
             .first ?? FileManager.default.temporaryDirectory
@@ -62,24 +65,74 @@ final class ModelDownloader: NSObject, ObservableObject {
             .appendingPathComponent("model.gguf")
     }
 
-    static var stagedModelFileURL: URL {
+    nonisolated static var stagedModelFileURL: URL {
         let dir = modelFileURL.deletingLastPathComponent()
         return dir.appendingPathComponent("model.gguf.staged")
     }
 
-    static func isGGUFFile(at url: URL) -> Bool {
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
-
-        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
-        guard size >= 4 else { return false }
-
-        guard let data = try? Data(contentsOf: url), data.count >= 4 else { return false }
-        let ggufMagic = "GGUF".data(using: .ascii) ?? Data()
-        return data.prefix(4).elementsEqual(ggufMagic)
+    /// Checks the 4-byte GGUF magic header without loading the whole file into memory.
+    nonisolated static func isGGUFFile(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 4), header.count == 4 else { return false }
+        return header == Data("GGUF".utf8)
     }
 
-    static func modelExists() -> Bool {
+    nonisolated static func modelExists() -> Bool {
         isGGUFFile(at: modelFileURL)
+    }
+
+    nonisolated static func stagedModelExists() -> Bool {
+        isGGUFFile(at: stagedModelFileURL)
+    }
+
+    nonisolated static func validModelAlreadyOnDisk() -> Bool {
+        modelExists() || stagedModelExists()
+    }
+
+    struct SaveError: LocalizedError {
+        let errorDescription: String?
+    }
+
+    /// Moves the file URLSession just downloaded into its final place.
+    ///
+    /// IMPORTANT: this must run synchronously inside `didFinishDownloadingTo`.
+    /// URLSession deletes `location` as soon as that delegate method returns, so
+    /// hopping to another task/actor first makes the file vanish ("The file doesn't exist").
+    nonisolated static func persistDownloadedFile(
+        at location: URL,
+        to finalURL: URL = modelFileURL,
+        staging stagedURL: URL = stagedModelFileURL
+    ) throws {
+        let fm = FileManager.default
+
+        try ensureDirectoryExists(for: finalURL)
+        try? fm.removeItem(at: stagedURL)
+        try fm.moveItem(at: location, to: stagedURL)
+
+        guard isGGUFFile(at: stagedURL) else {
+            try? fm.removeItem(at: stagedURL)
+            throw SaveError(errorDescription: "The downloaded file is not a valid GGUF model.")
+        }
+
+        if fm.fileExists(atPath: finalURL.path) {
+            try fm.removeItem(at: finalURL)
+        }
+        try fm.moveItem(at: stagedURL, to: finalURL)
+    }
+
+    nonisolated static func ensureDirectoryExists(for fileURL: URL) throws {
+        let directory = fileURL.deletingLastPathComponent()
+        var isDirectory: ObjCBool = false
+
+        if FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
+            if isDirectory.boolValue {
+                return
+            }
+            try FileManager.default.removeItem(at: directory)
+        }
+
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
     func startIfNeeded() {
@@ -179,18 +232,21 @@ final class ModelDownloader: NSObject, ObservableObject {
     private func scheduleRetry() {
         guard retryAttempt < maxRetryAttempts else {
             retryCount = retryAttempt
-            state = .failed("The model could not be downloaded after multiple attempts. Please reconnect to the internet and reopen the app.")
+            let message = "The model could not be downloaded after multiple attempts. Please reconnect to the internet and reopen the app."
+            Self.log("ERROR", message)
+            state = .failed(message)
             return
         }
 
         retryAttempt += 1
         retryCount = retryAttempt
 
-        let delay = min(5.0 + Double(retryAttempt) * 3.0, 20.0)
+        let delay = min(10.0 + Double(retryAttempt) * 10.0, 45.0)
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now() + delay)
         timer.setEventHandler { [weak self] in
             guard let self else { return }
+            Self.log("INFO", "Retrying model download in \(String(format: "%.0f", delay))s (attempt \(self.retryAttempt)/\(self.maxRetryAttempts))")
             self.startDownload()
         }
         retryTimer = timer
@@ -283,70 +339,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     private static func ensureModelDirectoryExists() throws {
-        let directory = Self.modelFileURL.deletingLastPathComponent()
-        var isDirectory: ObjCBool = false
-
-        if FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
-            if isDirectory.boolValue {
-                return
-            }
-            try FileManager.default.removeItem(at: directory)
-        }
-
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    }
-
-    private func finalizeDownload(from location: URL) throws {
-        if !FileManager.default.fileExists(atPath: location.path) {
-            if Self.modelExists() {
-                return
-            }
-
-            if FileManager.default.fileExists(atPath: Self.stagedModelFileURL.path), Self.isGGUFFile(at: Self.stagedModelFileURL) {
-                if FileManager.default.fileExists(atPath: Self.modelFileURL.path) {
-                    try? FileManager.default.removeItem(at: Self.modelFileURL)
-                }
-                try FileManager.default.moveItem(at: Self.stagedModelFileURL, to: Self.modelFileURL)
-                return
-            }
-
-            throw CocoaError(.fileNoSuchFile)
-        }
-
-        try Self.ensureModelDirectoryExists()
-
-        let stagedURL = Self.stagedModelFileURL
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            try? FileManager.default.removeItem(at: stagedURL)
-        }
-
-        do {
-            try FileManager.default.moveItem(at: location, to: stagedURL)
-        } catch {
-            if Self.modelExists() {
-                return
-            }
-            throw error
-        }
-
-        if FileManager.default.fileExists(atPath: Self.modelFileURL.path) {
-            try? FileManager.default.removeItem(at: Self.modelFileURL)
-        }
-
-        do {
-            try FileManager.default.moveItem(at: stagedURL, to: Self.modelFileURL)
-        } catch {
-            if FileManager.default.fileExists(atPath: Self.modelFileURL.path) {
-                try? FileManager.default.removeItem(at: Self.modelFileURL)
-            }
-            if Self.modelExists() {
-                try? FileManager.default.removeItem(at: stagedURL)
-                return
-            }
-            try FileManager.default.moveItem(at: stagedURL, to: Self.modelFileURL)
-        }
-
-        try? FileManager.default.removeItem(at: stagedURL)
+        try ensureDirectoryExists(for: modelFileURL)
     }
 }
 
@@ -365,14 +358,18 @@ extension ModelDownloader: URLSessionTaskDelegate {
             if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
                 self.resumeData = resume
                 self.canResume = true
-                self.state = .failed("Network connection lost. Automatic retry is scheduled.")
+                let message = "Network connection lost. Automatic retry is scheduled."
+                Self.log("WARN", "\(message) (resumeData: \(resume.count) bytes)")
+                self.state = .failed(message)
                 self.scheduleRetry()
                 return
             }
 
             self.resumeData = nil
             self.canResume = false
-            self.state = .failed(error.localizedDescription)
+            let message = error.localizedDescription
+            Self.log("ERROR", "Download task failed: \(message)")
+            self.state = .failed(message)
             self.scheduleRetry()
         }
     }
@@ -385,31 +382,37 @@ extension ModelDownloader: URLSessionDownloadDelegate {
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        Task { @MainActor in
+        // URLSession deletes `location` as soon as this method returns, so the file
+        // must be moved here, synchronously. Only the state update hops to the main actor.
+        var failure: String?
+        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            failure = "Server returned HTTP \(http.statusCode)."
+        } else {
             do {
-                try self.finalizeDownload(from: location)
-                if Self.modelExists() {
-                    self.resumeData = nil
-                    self.canResume = false
-                    self.state = .ready
-                    return
-                }
-
-                self.state = .failed("The model file disappeared while saving. The app will retry the download.")
-                self.scheduleRetry()
+                try Self.persistDownloadedFile(at: location)
             } catch {
-                if Self.modelExists() {
-                    self.resumeData = nil
-                    self.canResume = false
-                    self.state = .ready
-                    return
-                }
-
-                try? FileManager.default.removeItem(at: Self.stagedModelFileURL)
-                try? FileManager.default.removeItem(at: Self.modelFileURL)
-                self.state = .failed("Could not save the model: \(error.localizedDescription)")
-                self.scheduleRetry()
+                failure = "Could not save the model: \(error.localizedDescription)"
             }
+        }
+        let failureMessage = failure
+        let tempPath = location.path
+
+        Task { @MainActor in
+            if let failureMessage {
+                Self.log("ERROR", "\(failureMessage) Temp URL: \(tempPath)")
+                self.resumeData = nil
+                self.canResume = false
+                self.state = .failed(failureMessage)
+                self.scheduleRetry()
+                return
+            }
+
+            Self.log("INFO", "Model download finished and saved to \(Self.modelFileURL.path)")
+            self.resumeData = nil
+            self.canResume = false
+            self.retryAttempt = 0
+            self.retryCount = 0
+            self.state = .ready
         }
     }
 
