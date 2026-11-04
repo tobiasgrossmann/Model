@@ -2,6 +2,11 @@ import SwiftUI
 
 struct ChatView: View {
     @EnvironmentObject var vm: ChatViewModel
+    @EnvironmentObject var downloader: ModelDownloader
+
+    private var modelReady: Bool {
+        downloader.state == .ready
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,6 +31,10 @@ struct ChatView: View {
                     }
                 }
 
+                if !modelReady {
+                    ModelDownloadGate()
+                }
+
                 if vm.isLoading {
                     ProgressView("Thinking...")
                         .padding(.bottom, 8)
@@ -35,12 +44,15 @@ struct ChatView: View {
                     TextField("Ask about training, nutrition, recovery...", text: $vm.input, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.sentences)
+                        .autocorrectionDisabled(false)
+                        .disabled(!modelReady)
 
                     Button("Send") {
                         vm.send()
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(!modelReady || vm.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding()
                 .background(.thinMaterial)
@@ -58,6 +70,54 @@ struct ChatView: View {
                 )
             }
         }
+    }
+}
+
+/// Shown while the on-device model is still being downloaded (or when the
+/// download failed). The chat input stays disabled until the model is ready.
+private struct ModelDownloadGate: View {
+    @EnvironmentObject var downloader: ModelDownloader
+
+    var body: some View {
+        VStack(spacing: 10) {
+            switch downloader.state {
+            case .downloading:
+                ProgressView()
+                Text("Downloading local model… \(Int(downloader.progress * 100))%")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if downloader.totalBytes > 0 {
+                    ProgressView(value: downloader.progress)
+                        .tint(.orange)
+                }
+            case .failed(let message):
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                Text("Model download failed")
+                    .font(.footnote.weight(.semibold))
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("Retry download") {
+                    downloader.startDownload()
+                }
+                .buttonStyle(.bordered)
+            case .idle:
+                ProgressView()
+                Text("Preparing local model…")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            case .ready:
+                EmptyView()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .padding(.horizontal)
+        .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 }
 

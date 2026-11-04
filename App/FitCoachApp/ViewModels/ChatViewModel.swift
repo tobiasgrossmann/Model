@@ -11,8 +11,9 @@ final class ChatViewModel: ObservableObject {
 
     private let rag = RAGService.shared
     private let health = HealthDataService.shared
-    private let remoteEngine = LocalOpenAIModelEngine()
-    private let fallbackEngine = FallbackRuleModelEngine()
+    #if USE_LLAMA_CPP
+    private let localEngine = LocalGGUFModelEngine()
+    #endif
     private let planStore: PlanStore
 
     private var toolWasCalled = false
@@ -52,58 +53,59 @@ final class ChatViewModel: ObservableObject {
         let context = hits.map { "[\($0.fileName)] \($0.excerpt)" }.joined(separator: "\n\n")
         let system = ChatMessage(
             role: .system,
-            content: "You are a concise personal AI fitness trainer. Use the provided RAG snippets when relevant and cite source filenames in your answer. Call get_user_health_data only when real-time user metrics are required. When you create a structured meal or training plan that should be persisted, call save_food_plan or save_training_plan with the full plan payload. RAG snippets:\n\n\(context)"
+            content: CoachPromptProvider.shared.systemPrompt() + "\n" + context
         )
 
         var convo = [system] + messages
         let tools = makeToolSpecs()
-        var toolNotices: [String] = []
 
+        // The on-device GGUF model is the only engine. There is no fallback.
+        let result: (text: String, notices: [String])
+        #if USE_LLAMA_CPP
         do {
-            var turn = try await remoteEngine.chat(messages: convo, tools: tools)
-            var remainingToolRounds = 4
-
-            while case let .toolRequest(calls, assistantText) = turn, remainingToolRounds > 0 {
-                if let assistantText, !assistantText.isEmpty {
-                    convo.append(ChatMessage(role: .assistant, content: assistantText))
-                }
-                let handled = await handleToolCalls(calls, convo: &convo, notices: &toolNotices)
-                guard handled else { break }
-                remainingToolRounds -= 1
-                turn = try await remoteEngine.chat(messages: convo, tools: tools)
-            }
-
-            switch turn {
-            case .assistant(let text):
-                messages.append(ChatMessage(role: .assistant, content: text, references: refs))
-                appendToolNotices(toolNotices)
-            case .toolRequest:
-                messages.append(ChatMessage(role: .assistant, content: "I could not complete the tool flow. Please try again.", references: refs))
-                appendToolNotices(toolNotices)
+            result = try await runToolLoop(engine: localEngine, convo: &convo, tools: tools)
+        } catch let error as ModelEngineError {
+            switch error {
+            case .modelNotFound:
+                result = ("The local model is not available yet. It will be downloaded automatically on first launch — please try again once the download has finished.", [])
+            case .modelLoadFailed(let detail):
+                result = ("The local model could not be loaded (\(detail)). Please delete the model and let it download again.", [])
+            case .badResponse:
+                result = ("The model returned an unexpected response. Please try again.", [])
             }
         } catch {
-            do {
-                var turn = try await fallbackEngine.chat(messages: convo, tools: tools)
-                if case let .toolRequest(calls, _) = turn {
-                    var tmp = convo
-                    let handled = await handleToolCalls(calls, convo: &tmp, notices: &toolNotices)
-                    if handled {
-                        if let toolMsg = tmp.last(where: { $0.role == .tool }) {
-                            messages.append(ChatMessage(role: .assistant, content: "Using your local health data: \(toolMsg.content)", references: refs))
-                            appendToolNotices(toolNotices)
-                            return
-                        }
-                    }
-                    turn = .assistant(text: "I could not reach the model endpoint. Start your local model server and try again.")
-                }
-                if case let .assistant(text) = turn {
-                    messages.append(ChatMessage(role: .assistant, content: text, references: refs))
-                    appendToolNotices(toolNotices)
-                }
-            } catch {
-                messages.append(ChatMessage(role: .assistant, content: "Model unavailable. Verify local model runtime and endpoint configuration.", references: refs))
-                appendToolNotices(toolNotices)
+            result = ("The local model could not be used. Please try again.", [])
+        }
+        #else
+        result = ("The local model is not available in this build. The app is built without the on-device inference engine (llama.cpp).", [])
+        #endif
+
+        messages.append(ChatMessage(role: .assistant, content: result.text, references: refs))
+        appendToolNotices(result.notices)
+    }
+
+    /// Runs the tool-calling loop against `engine` and returns the final
+    /// assistant text plus any tool notices.
+    private func runToolLoop(engine: ModelEngine, convo: inout [ChatMessage], tools: [ToolSpec]) async throws -> (text: String, notices: [String]) {
+        var notices: [String] = []
+        var turn = try await engine.chat(messages: convo, tools: tools)
+        var remainingToolRounds = 4
+
+        while case let .toolRequest(calls, assistantText) = turn, remainingToolRounds > 0 {
+            if let assistantText, !assistantText.isEmpty {
+                convo.append(ChatMessage(role: .assistant, content: assistantText))
             }
+            let handled = await handleToolCalls(calls, convo: &convo, notices: &notices)
+            guard handled else { break }
+            remainingToolRounds -= 1
+            turn = try await engine.chat(messages: convo, tools: tools)
+        }
+
+        switch turn {
+        case .assistant(let text):
+            return (text, notices)
+        case .toolRequest:
+            return ("I could not complete the tool flow. Please try again.", notices)
         }
     }
 

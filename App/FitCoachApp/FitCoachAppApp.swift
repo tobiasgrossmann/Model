@@ -4,6 +4,7 @@ import SwiftUI
 struct FitCoachAppApp: App {
     @StateObject private var planStore: PlanStore
     @StateObject private var viewModel: ChatViewModel
+    @StateObject private var modelDownloader = ModelDownloader()
 
     init() {
         let store = PlanStore()
@@ -16,6 +17,12 @@ struct FitCoachAppApp: App {
             RootView()
                 .environmentObject(viewModel)
                 .environmentObject(planStore)
+                .environmentObject(modelDownloader)
+                .task {
+                    // Download the on-device model on first launch (or whenever
+                    // it is missing). No-op when the model already exists.
+                    modelDownloader.startIfNeeded()
+                }
         }
     }
 }

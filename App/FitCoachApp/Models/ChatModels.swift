@@ -15,7 +15,7 @@ struct UserHealthData: Codable {
     let resting_heart_rate_bpm: Int
 }
 
-struct ChatReference: Identifiable, Hashable {
+struct ChatReference: Identifiable, Hashable, Codable {
     let id = UUID()
     let fileName: String
     let title: String
@@ -53,11 +53,14 @@ struct ToolFunction: Codable {
     let parameters: JSONSchema
 }
 
-struct JSONSchema: Codable {
-    let type: String
-    let properties: [String: JSONSchema]?
-    let required: [String]?
-    let items: JSONSchema?
+/// A JSON Schema fragment. Modeled as a class because it is recursive
+/// (`items` / `properties` reference further `JSONSchema` values); a struct
+/// with a self-referential stored property would have infinite size.
+final class JSONSchema: Codable {
+    var type: String
+    var properties: [String: JSONSchema]?
+    var required: [String]?
+    var items: JSONSchema?
 
     init(type: String, properties: [String: JSONSchema]? = nil, required: [String]? = nil, items: JSONSchema? = nil) {
         self.type = type
@@ -138,5 +141,5 @@ struct DocumentHit {
     let fileName: String
     let title: String
     let excerpt: String
-    let score: Int
+    let score: Double
 }

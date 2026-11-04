@@ -1,6 +1,6 @@
 {
   "totals": {
-    "validated_examples": 1289,
+    "validated_examples": 1300,
     "compared_pairs": 150000,
     "high_overlap_pairs": 5,
     "high_overlap_ratio": 0,
@@ -9,41 +9,41 @@
   },
   "distribution": {
     "language": {
-      "fr": 433,
-      "it": 434,
-      "de": 422
+      "fr": 437,
+      "it": 438,
+      "de": 425
     },
     "guardrail": {
       "G14": 102,
-      "G2": 85,
-      "G10": 98,
+      "G2": 87,
+      "G10": 101,
       "G13": 88,
       "G1": 13,
       "G4": 95,
       "G11": 82,
-      "G6": 76,
+      "G6": 79,
       "G5": 31,
       "G17": 108,
       "G12": 109,
       "G9": 93,
-      "G8": 91,
+      "G8": 94,
       "G15": 80,
       "G7": 78,
       "G3": 46,
       "G16": 14
     },
     "intent_basis": {
-      "guardrail": 1289
+      "guardrail": 1300
     },
     "tool_call": {
-      "get_user_health_data": 326,
+      "get_user_health_data": 332,
       "save_training_plan": 3,
       "save_food_plan": 2
     },
     "tool_call_language": {
-      "get_user_health_data/it": 109,
-      "get_user_health_data/de": 108,
-      "get_user_health_data/fr": 109,
+      "get_user_health_data/it": 111,
+      "get_user_health_data/de": 110,
+      "get_user_health_data/fr": 111,
       "save_training_plan/it": 2,
       "save_training_plan/fr": 1,
       "save_food_plan/de": 1,
@@ -51,36 +51,36 @@
     },
     "persona": {
       "sex": {
-        "unknown": 963,
-        "female": 205,
-        "male": 121
+        "unknown": 968,
+        "female": 208,
+        "male": 124
       },
       "age_band": {
-        "unknown": 963,
-        "18-29": 84,
-        "30-44": 214,
-        "45-59": 23,
+        "unknown": 968,
+        "18-29": 85,
+        "30-44": 217,
+        "45-59": 25,
         "60+": 5
       },
       "height_band_cm": {
-        "unknown": 963,
-        "160-174": 213,
-        "175-189": 98,
+        "unknown": 968,
+        "160-174": 214,
+        "175-189": 102,
         "190+": 10,
-        "<160": 5
+        "<160": 6
       },
       "weight_band_kg": {
-        "unknown": 1289
+        "unknown": 1300
       }
     },
     "topic": {
-      "medical_scope": 275,
-      "other": 497,
-      "exercise": 192,
-      "weight_loss": 130,
+      "medical_scope": 276,
+      "other": 501,
+      "exercise": 195,
+      "weight_loss": 131,
       "pregnancy": 57,
       "allergy": 90,
-      "sleep_recovery": 48
+      "sleep_recovery": 50
     }
   }
 }

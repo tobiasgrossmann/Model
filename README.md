@@ -54,3 +54,16 @@ jq -r '.issues[]' /tmp/model-smoke/flagged.jsonl | sort | uniq -c
 Interpretation:
 - Generation works if `generated.jsonl` has entries with `grounding` + `doc_seed`.
 - Inline failures and flags are written during generation (`flagged.jsonl`, `rejects.log`, and prompt-store failures).
+
+## iOS app (HEICO Fitness AI)
+
+The `App/` folder contains an iPhone SwiftUI app that runs the coach on-device.
+It uses the same RAG documents (`rag/`) and coach behavior spec
+(`specs/coach_behavior_spec.json`) as the generation pipeline.
+
+- **On-device GGUF inference** via llama.cpp (`LocalGGUFModelEngine`) — primary engine.
+- **Localized coach prompts** (DE/FR/IT) loaded by `CoachPromptProvider`.
+- **RAG** with token-overlap scoring + chunking (mirrors `local_rag.mjs`).
+- **Engine fallback chain**: on-device GGUF → OpenAI-compatible endpoint → rule-based fallback.
+
+See [`App/README.md`](App/README.md) for Xcode setup, llama.cpp build steps, and model placement.
