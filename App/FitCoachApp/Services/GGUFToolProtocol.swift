@@ -13,6 +13,84 @@ import Foundation
 
 enum GGUFToolProtocol {
 
+    /// Splits reasoning (`<think>…</think>`) from the visible answer.
+    /// An unclosed `<think>` (still being generated) counts as thinking only.
+    static func splitThinking(_ text: String) -> (thinking: String?, answer: String) {
+        guard let open = text.range(of: "<think>") else {
+            return (nil, text)
+        }
+        let before = String(text[..<open.lowerBound])
+        let rest = text[open.upperBound...]
+        guard let close = rest.range(of: "</think>") else {
+            let thinking = rest.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (thinking.isEmpty ? nil : thinking, before.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        let thinking = rest[..<close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        let after = String(rest[close.upperBound...])
+        return (
+            thinking.isEmpty ? nil : thinking,
+            (before + after).trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+    }
+
+    /// Text that is safe to show while streaming: everything before an
+    /// opening ``` fence (a tool call in progress is not shown as chat text).
+    static func visiblePrefix(_ text: String) -> (text: String, toolCallStarted: Bool) {
+        guard let fence = text.range(of: "```") else { return (text, false) }
+        return (String(text[..<fence.lowerBound]), true)
+    }
+
+    /// The tools offered by the app. Single source of truth: the training-data
+    /// exporter (`scripts/lib/app_format.mjs`) mirrors these definitions.
+    static func appToolSpecs() -> [ToolSpec] {
+        func planTool(_ name: String, _ description: String, _ fields: [(String, String)]) -> ToolSpec {
+            var props: [String: JSONSchema] = [:]
+            for (field, type) in fields { props[field] = JSONSchema(type: type) }
+            let day = JSONSchema(type: "object", properties: props, required: fields.map { $0.0 })
+            let plan = JSONSchema(
+                type: "object",
+                properties: ["days": JSONSchema(type: "array", items: day)],
+                required: ["days"]
+            )
+            return ToolSpec(
+                type: "function",
+                function: ToolFunction(
+                    name: name,
+                    description: description,
+                    parameters: JSONSchema(type: "object", properties: ["plan": plan], required: ["plan"])
+                )
+            )
+        }
+
+        return [
+            ToolSpec(
+                type: "function",
+                function: ToolFunction(
+                    name: "get_user_health_data",
+                    description: "Return the user's latest health metrics (age, weight, sleep, HRV, exercise minutes).",
+                    parameters: JSONSchema(type: "object", properties: [:], required: [])
+                )
+            ),
+            planTool(
+                "save_food_plan",
+                "Save a meal plan the user asked to keep. Only call when the plan was already shown in the chat.",
+                [("day", "string"), ("breakfast", "string"), ("lunch", "string"), ("dinner", "string")]
+            ),
+            planTool(
+                "save_training_plan",
+                "Save a training plan the user asked to keep. Only call when the plan was already shown in the chat.",
+                [("day", "string"), ("title", "string"), ("duration_minutes", "integer"),
+                 ("frequency", "string"), ("training", "string"), ("focus", "string"), ("notes", "string")]
+            ),
+        ]
+    }
+
+    /// Renders tool calls in the exact fenced format the model is asked to emit.
+    static func toolBlock(_ calls: [LLMToolCall]) -> String {
+        calls.map { "```tool\n{\"tool\":\"\($0.function.name)\",\"arguments\":\($0.function.arguments)}\n```" }
+            .joined(separator: "\n")
+    }
+
     /// Builds the tool-usage instructions appended to the system prompt.
     static func toolInstructions(_ tools: [ToolSpec]) -> String {
         var lines: [String] = [
@@ -31,6 +109,8 @@ enum GGUFToolProtocol {
             "```",
             "Rules:",
             "- Call a tool only when the user's request clearly requires it.",
+            "- If a request is vague, ask a short clarifying question instead of calling a tool.",
+            "- Never announce a tool call in words (no \"I will fetch your data\"): either reply with the block only, or answer normally.",
             "- Never invent tool results or data.",
             "- If no tool is needed, answer normally in the user's language.",
         ]
@@ -41,7 +121,14 @@ enum GGUFToolProtocol {
     static func compactSchema(_ schema: JSONSchema) -> String {
         switch schema.type {
         case "object":
+            // Deterministic order: `required` keys first (in declared order), then the rest alphabetically.
+            let required = schema.required ?? []
             let props = (schema.properties ?? [:])
+                .sorted { a, b in
+                    let ia = required.firstIndex(of: a.key) ?? Int.max
+                    let ib = required.firstIndex(of: b.key) ?? Int.max
+                    return ia != ib ? ia < ib : a.key < b.key
+                }
                 .map { key, value in "\"\(key)\": \(compactSchema(value))" }
                 .joined(separator: ", ")
             return "{\(props)}"

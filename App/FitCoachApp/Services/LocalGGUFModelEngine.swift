@@ -24,6 +24,8 @@ final class LocalGGUFModelEngine: ModelEngine {
     let batchSize: Int32
     let maxTokens: Int32
     let temperature: Float
+    /// Used while tools are offered: tool-call JSON needs near-greedy decoding.
+    let toolTemperature: Float
     let topK: Int32
     let topP: Float
 
@@ -32,7 +34,11 @@ final class LocalGGUFModelEngine: ModelEngine {
     private var model: OpaquePointer?
     private var ctx: OpaquePointer?
     private var sampler: UnsafeMutablePointer<llama_sampler>?
+    private var toolSampler: UnsafeMutablePointer<llama_sampler>?
     private var backendInitialized = false
+    /// Tokens currently held in the KV cache (prompt + generated), used to skip
+    /// re-evaluating the shared prefix of consecutive prompts.
+    private var cachedTokens: [llama_token] = []
 
     /// Serializes all llama.cpp calls — a context is not thread-safe.
     private let engineQueue = DispatchQueue(label: "fitcoach.gguf.engine")
@@ -42,7 +48,8 @@ final class LocalGGUFModelEngine: ModelEngine {
         contextSize: Int32 = 4096,
         batchSize: Int32 = 512,
         maxTokens: Int32 = 512,
-        temperature: Float = 0.8,
+        temperature: Float = 0.6,
+        toolTemperature: Float = 0.15,
         topK: Int32 = 40,
         topP: Float = 0.9
     ) {
@@ -51,6 +58,7 @@ final class LocalGGUFModelEngine: ModelEngine {
         self.batchSize = batchSize
         self.maxTokens = maxTokens
         self.temperature = temperature
+        self.toolTemperature = toolTemperature
         self.topK = topK
         self.topP = topP
     }
@@ -72,11 +80,15 @@ final class LocalGGUFModelEngine: ModelEngine {
 
     // MARK: - ModelEngine
 
-    func chat(messages: [ChatMessage], tools: [ToolSpec]) async throws -> LLMTurn {
+    func chat(
+        messages: [ChatMessage],
+        tools: [ToolSpec],
+        progress: (@Sendable (GenerationProgress) -> Void)?
+    ) async throws -> LLMTurn {
         try await withCheckedThrowingContinuation { continuation in
             engineQueue.async {
                 do {
-                    let turn = try self.generate(messages: messages, tools: tools)
+                    let turn = try self.generate(messages: messages, tools: tools, progress: progress)
                     continuation.resume(returning: turn)
                 } catch {
                     continuation.resume(throwing: error)
@@ -91,11 +103,12 @@ final class LocalGGUFModelEngine: ModelEngine {
 
     // MARK: - Loading
 
-    private func ensureLoaded() throws {
+    private func ensureLoaded(progress: (@Sendable (GenerationProgress) -> Void)?) throws {
         guard model == nil else { return }
         guard let path = modelPath, FileManager.default.fileExists(atPath: path.path) else {
             throw ModelEngineError.modelNotFound(modelPath?.path ?? "no model path configured")
         }
+        progress?(.loadingModel)
 
         if !backendInitialized {
             llama_backend_init()
@@ -115,7 +128,8 @@ final class LocalGGUFModelEngine: ModelEngine {
         var ctxParams = llama_context_default_params()
         ctxParams.n_ctx = UInt32(contextSize)
         ctxParams.n_batch = UInt32(batchSize)
-        let threads = Int32(ProcessInfo.processInfo.activeProcessorCount)
+        // Leave a couple of cores free; efficiency cores slow down the CPU path.
+        let threads = Int32(max(1, min(8, ProcessInfo.processInfo.activeProcessorCount - 2)))
         ctxParams.n_threads = threads
         ctxParams.n_threads_batch = threads
         guard let c = llama_init_from_model(m, ctxParams) else {
@@ -123,23 +137,34 @@ final class LocalGGUFModelEngine: ModelEngine {
             throw ModelEngineError.modelLoadFailed(path.path)
         }
 
-        guard let chain = llama_sampler_chain_init(llama_sampler_chain_default_params()) else {
+        guard let chain = Self.makeSampler(temperature: temperature, topK: topK, topP: topP),
+              let toolChain = Self.makeSampler(temperature: toolTemperature, topK: topK, topP: topP) else {
             llama_free(c)
             llama_model_free(m)
             throw ModelEngineError.modelLoadFailed("sampler chain init failed")
         }
+
+        self.model = m
+        self.ctx = c
+        self.sampler = chain
+        self.toolSampler = toolChain
+    }
+
+    private static func makeSampler(temperature: Float, topK: Int32, topP: Float) -> UnsafeMutablePointer<llama_sampler>? {
+        guard let chain = llama_sampler_chain_init(llama_sampler_chain_default_params()) else { return nil }
         // llama_sampler_chain_add takes ownership of each sampler.
         llama_sampler_chain_add(chain, llama_sampler_init_top_k(topK))
         llama_sampler_chain_add(chain, llama_sampler_init_top_p(topP, 0))
         llama_sampler_chain_add(chain, llama_sampler_init_temp(temperature))
         llama_sampler_chain_add(chain, llama_sampler_init_dist(LLAMA_DEFAULT_SEED))
-
-        self.model = m
-        self.ctx = c
-        self.sampler = chain
+        return chain
     }
 
     private func teardown() {
+        if let toolSampler {
+            llama_sampler_free(toolSampler)
+            self.toolSampler = nil
+        }
         if let sampler {
             llama_sampler_free(sampler)
             self.sampler = nil
@@ -156,17 +181,18 @@ final class LocalGGUFModelEngine: ModelEngine {
 
     // MARK: - Generation
 
-    private func generate(messages: [ChatMessage], tools: [ToolSpec]) throws -> LLMTurn {
-        try ensureLoaded()
-        guard let model, let ctx, let sampler else {
+    private func generate(
+        messages: [ChatMessage],
+        tools: [ToolSpec],
+        progress: (@Sendable (GenerationProgress) -> Void)?
+    ) throws -> LLMTurn {
+        try ensureLoaded(progress: progress)
+        guard let model, let ctx, let answerSampler = sampler, let toolSampler else {
             throw ModelEngineError.modelLoadFailed("model not loaded")
         }
         guard let vocab = llama_model_get_vocab(model) else {
             throw ModelEngineError.modelLoadFailed("model has no vocab")
         }
-
-        // The app sends the full conversation on every turn → reset KV cache.
-        llama_memory_clear(llama_get_memory(ctx), true)
 
         let prompt = makePrompt(messages: messages, tools: tools, model: model)
         let maxPromptTokens = Int32(llama_n_ctx(ctx)) - 1
@@ -175,9 +201,25 @@ final class LocalGGUFModelEngine: ModelEngine {
             throw ModelEngineError.badResponse
         }
 
+        // Reuse the KV cache for the prefix shared with the previous prompt
+        // (tool instructions + coach system prompt). At least one token is
+        // always re-evaluated so that logits are available for sampling.
+        let memory = llama_get_memory(ctx)
+        var reuse = 0
+        let limit = min(cachedTokens.count, tokens.count - 1)
+        while reuse < limit && cachedTokens[reuse] == tokens[reuse] { reuse += 1 }
+        if reuse < cachedTokens.count || reuse == 0 {
+            if reuse == 0 || !llama_memory_seq_rm(memory, 0, llama_pos(reuse), -1) {
+                llama_memory_clear(memory, true)
+                reuse = 0
+            }
+        }
+        cachedTokens = Array(tokens.prefix(reuse))
+        progress?(.readingPrompt(tokens: tokens.count, reused: reuse))
+
         // Prompt evaluation in n_batch chunks.
         let nBatch = Int(llama_n_batch(ctx))
-        var offset = 0
+        var offset = reuse
         while offset < tokens.count {
             let n = min(nBatch, tokens.count - offset)
             var rc: Int32 = 0
@@ -187,26 +229,40 @@ final class LocalGGUFModelEngine: ModelEngine {
                 rc = llama_decode(ctx, batch)
             }
             guard rc == 0 else {
+                resetCache()
                 throw ModelEngineError.modelLoadFailed("prompt decode failed (rc=\(rc))")
             }
+            cachedTokens.append(contentsOf: tokens[offset..<(offset + n)])
             offset += n
         }
 
-        // Token generation.
-        var output = ""
+        // Token generation. Pieces are collected as bytes because a single
+        // character can be split across several tokens.
+        var outputBytes: [UInt8] = []
         let pieceCapacity = 256
         let pieceBuf = UnsafeMutablePointer<CChar>.allocate(capacity: pieceCapacity)
         defer { pieceBuf.deallocate() }
+        let generationStart = Date()
+        var generated = 0
 
         for _ in 0..<Int(maxTokens) {
-            let token = llama_sampler_sample(sampler, ctx, -1)
+            let token = llama_sampler_sample(tools.isEmpty ? answerSampler : toolSampler, ctx, -1)
             if llama_vocab_is_eog(vocab, token) { break }
 
             // llama_token_to_piece does NOT null-terminate.
             let len = llama_token_to_piece(vocab, token, pieceBuf, Int32(pieceCapacity), 0, false)
             if len > 0 {
                 let bytes = UnsafeBufferPointer(start: pieceBuf, count: Int(len))
-                output += String(decoding: bytes.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                outputBytes.append(contentsOf: bytes.map { UInt8(bitPattern: $0) })
+            }
+            generated += 1
+
+            let output = String(decoding: outputBytes, as: UTF8.self)
+            if let progress {
+                let elapsed = max(Date().timeIntervalSince(generationStart), 0.001)
+                // Hide a trailing, still-incomplete multi-byte character.
+                let shown = output.hasSuffix("\u{FFFD}") ? String(output.dropLast()) : output
+                progress(.generating(text: shown, tokens: generated, tokensPerSecond: Double(generated) / elapsed))
             }
 
             // Stop early once a complete tool block is present.
@@ -216,14 +272,24 @@ final class LocalGGUFModelEngine: ModelEngine {
             let rc = withUnsafeMutablePointer(to: &t) { ptr in
                 llama_decode(ctx, llama_batch_get_one(ptr, 1))
             }
-            guard rc == 0 else { break }
+            guard rc == 0 else {
+                resetCache()
+                break
+            }
+            cachedTokens.append(token)
         }
 
-        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = String(decoding: outputBytes, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         if let (calls, assistantText) = GGUFToolProtocol.parseToolCall(trimmed, allowedTools: tools.map(\.function.name)) {
             return .toolRequest(calls: calls, assistantText: assistantText)
         }
         return .assistant(text: trimmed)
+    }
+
+    private func resetCache() {
+        if let ctx { llama_memory_clear(llama_get_memory(ctx), true) }
+        cachedTokens = []
     }
 
     // MARK: - Prompt building

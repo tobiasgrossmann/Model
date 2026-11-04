@@ -23,7 +23,6 @@ final class ModelDownloaderStorageTests: XCTestCase {
 
         let staleFileURL = modelDir
         try "stale-file".write(to: staleFileURL, atomically: true, encoding: .utf8)
-        try "old-model-data".write(to: finalURL, atomically: true, encoding: .utf8)
 
         try finalizeDownload(from: sourceURL, finalURL: finalURL, stagedURL: stagedURL)
 

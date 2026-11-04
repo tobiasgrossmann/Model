@@ -19,6 +19,14 @@ struct ChatView: View {
                                     vm.selectedReference = $0
                                 }
                             }
+                            if vm.isLoading {
+                                LiveBubble(
+                                    status: vm.liveStatus,
+                                    thinking: vm.liveThinking,
+                                    answer: vm.liveAnswer
+                                )
+                                .id("live")
+                            }
                         }
                         .padding()
                     }
@@ -29,15 +37,21 @@ struct ChatView: View {
                             }
                         }
                     }
+                    .onChange(of: vm.liveAnswer) { _, _ in
+                        proxy.scrollTo("live", anchor: .bottom)
+                    }
+                    .onChange(of: vm.liveThinking) { _, _ in
+                        proxy.scrollTo("live", anchor: .bottom)
+                    }
+                    .onChange(of: vm.isLoading) { _, loading in
+                        if loading {
+                            proxy.scrollTo("live", anchor: .bottom)
+                        }
+                    }
                 }
 
                 if !modelReady {
                     ModelDownloadGate()
-                }
-
-                if vm.isLoading {
-                    ProgressView("Thinking...")
-                        .padding(.bottom, 8)
                 }
 
                 HStack(spacing: 8) {
@@ -162,11 +176,23 @@ private struct MessageBubble: View {
         VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 8) {
             HStack {
                 if message.role == .user { Spacer() }
-                Text(message.content)
-                    .padding(12)
-                    .background(message.role == .user ? Color.accentColor : Color.gray.opacity(0.15))
-                    .foregroundStyle(message.role == .user ? .white : .primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 8) {
+                    if let thinking = message.thinking, !thinking.isEmpty {
+                        DisclosureGroup("Show reasoning") {
+                            Text(thinking)
+                                .font(.footnote)
+                                .italic()
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .font(.footnote)
+                    }
+                    Text(message.content)
+                }
+                .padding(12)
+                .background(message.role == .user ? Color.accentColor : Color.gray.opacity(0.15))
+                .foregroundStyle(message.role == .user ? .white : .primary)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 if message.role != .user { Spacer() }
             }
 
@@ -185,6 +211,38 @@ private struct MessageBubble: View {
             }
         }
         .id(message.id)
+    }
+}
+
+private struct LiveBubble: View {
+    let status: String
+    let thinking: String
+    let answer: String
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(status.isEmpty ? "Working…" : status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if !thinking.isEmpty {
+                    Text(thinking)
+                        .font(.footnote)
+                        .italic()
+                        .foregroundStyle(.secondary)
+                }
+                if !answer.isEmpty {
+                    Text(answer)
+                }
+            }
+            .padding(12)
+            .background(Color.gray.opacity(0.15))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Spacer()
+        }
     }
 }
 

@@ -33,12 +33,15 @@ struct ChatMessage: Identifiable, Codable {
     let role: ChatRole
     let content: String
     let references: [ChatReference]
+    /// The model's reasoning (`<think>…</think>`), shown separately from the answer.
+    let thinking: String?
 
-    init(id: UUID = UUID(), role: ChatRole, content: String, references: [ChatReference] = []) {
+    init(id: UUID = UUID(), role: ChatRole, content: String, references: [ChatReference] = [], thinking: String? = nil) {
         self.id = id
         self.role = role
         self.content = content
         self.references = references
+        self.thinking = thinking
     }
 }
 
@@ -118,6 +121,49 @@ struct TrainingPlan: Codable, Identifiable, Hashable {
 
 struct FoodPlanToolArguments: Codable {
     let plan: FoodPlan
+}
+
+/// Tolerant parsing of `save_*_plan` arguments. The on-device model often
+/// misplaces fields (`language` outside `plan`), omits some or writes numbers
+/// as strings; only the `days` list matters, everything else is set by the app.
+enum PlanArgumentParser {
+    private static func dayDictionaries(_ json: String) -> [[String: Any]] {
+        guard let data = json.data(using: .utf8),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
+        let plan = (root["plan"] as? [String: Any]) ?? root
+        return (plan["days"] as? [[String: Any]]) ?? (root["days"] as? [[String: Any]]) ?? []
+    }
+
+    private static func text(_ d: [String: Any], _ key: String, fallback: String = "-") -> String {
+        if let s = d[key] as? String, !s.trimmingCharacters(in: .whitespaces).isEmpty { return s }
+        if let n = d[key] as? NSNumber { return n.stringValue }
+        return fallback
+    }
+
+    static func foodDays(from json: String) -> [FoodPlan.Day] {
+        dayDictionaries(json).enumerated().map { index, d in
+            FoodPlan.Day(
+                day: text(d, "day", fallback: "Day \(index + 1)"),
+                breakfast: text(d, "breakfast"),
+                lunch: text(d, "lunch"),
+                dinner: text(d, "dinner")
+            )
+        }
+    }
+
+    static func trainingDays(from json: String) -> [TrainingPlan.Day] {
+        dayDictionaries(json).enumerated().map { index, d in
+            TrainingPlan.Day(
+                day: text(d, "day", fallback: "Day \(index + 1)"),
+                title: text(d, "title"),
+                duration_minutes: (d["duration_minutes"] as? NSNumber)?.intValue ?? Int(text(d, "duration_minutes", fallback: "")) ?? 0,
+                frequency: text(d, "frequency"),
+                training: text(d, "training"),
+                focus: text(d, "focus"),
+                notes: text(d, "notes")
+            )
+        }
+    }
 }
 
 struct TrainingPlanToolArguments: Codable {
