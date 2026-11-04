@@ -1,8 +1,8 @@
 ---
 name: Improve Training Data
-description: Do the changes without user prompt. Continue. Later check the review.jsonl and try to fix prompts and generator. Afterwards check the training_ready.jsonl for more logic errors. Fix them too.
+description: Do the changes without user prompt. Continue. Later check the review.jsonl and try to fix prompts and generator. Afterwards check the generator_validated.jsonl for more logic errors. Fix them too.
 dont change the training data. change the generator and the prompts to generate better training data.
-generate small campaigns of 10 results with fresh data. Search for errors in the rejects.log or in logic errors in the training_ready.jsonl.
+generate small campaigns of 10 results with fresh data. Search for errors in the rejects.log or in logic errors in the generator_validated.jsonl.
 then improve and then do it again, repeat the process iteratively. dont stop until the training data quality is satisfactory.
 
 example: node run_generation_campaign.mjs --target 10 --fresh 

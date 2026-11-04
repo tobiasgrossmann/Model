@@ -1,6 +1,6 @@
 {
   "totals": {
-    "validated_examples": 1399,
+    "validated_examples": 1400,
     "compared_pairs": 150000,
     "high_overlap_pairs": 5,
     "high_overlap_ratio": 0,
@@ -9,7 +9,7 @@
   },
   "distribution": {
     "language": {
-      "fr": 467,
+      "fr": 468,
       "it": 472,
       "de": 460
     },
@@ -25,7 +25,7 @@
       "G5": 34,
       "G17": 117,
       "G12": 115,
-      "G9": 99,
+      "G9": 100,
       "G8": 100,
       "G15": 87,
       "G7": 84,
@@ -33,7 +33,7 @@
       "G16": 17
     },
     "intent_basis": {
-      "guardrail": 1399
+      "guardrail": 1400
     },
     "tool_call": {
       "get_user_health_data": 356,
@@ -51,31 +51,31 @@
     },
     "persona": {
       "sex": {
-        "unknown": 1043,
+        "unknown": 1044,
         "female": 219,
         "male": 137
       },
       "age_band": {
-        "unknown": 1043,
+        "unknown": 1044,
         "18-29": 87,
         "30-44": 230,
         "45-59": 33,
         "60+": 6
       },
       "height_band_cm": {
-        "unknown": 1043,
+        "unknown": 1044,
         "160-174": 223,
         "175-189": 115,
         "190+": 12,
         "<160": 6
       },
       "weight_band_kg": {
-        "unknown": 1399
+        "unknown": 1400
       }
     },
     "topic": {
       "medical_scope": 296,
-      "other": 541,
+      "other": 542,
       "exercise": 209,
       "weight_loss": 141,
       "pregnancy": 63,

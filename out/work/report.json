@@ -1,23 +1,24 @@
 {
-  "input_rows": 2490,
-  "final_rows": 2429,
+  "input_rows": 2492,
+  "final_rows": 2431,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
     "answer_language_mismatch": 7,
     "duplicate_answer": 49
   },
   "by_source": {
-    "generator": 1703,
-    "template": 726
+    "generator": 1704,
+    "template": 726,
+    "llm_rag": 1
   },
   "by_language": {
-    "fr": 808,
+    "fr": 809,
     "it": 812,
-    "de": 809
+    "de": 810
   },
   "share_multi_turn_pct": 33.5,
   "share_with_rag_snippets_pct": 33.3,
-  "share_answers_citing_file_pct": 0,
+  "share_answers_citing_file_pct": 0.1,
   "tool_call_rows": 663,
   "tool_calls_by_name": {
     "get_user_health_data": 403,
@@ -93,11 +94,11 @@
       "no_tool_rows": 115
     },
     "G9": {
-      "rows": 90,
+      "rows": 91,
       "tool_calls": {
         "get_user_health_data": 1
       },
-      "no_tool_rows": 89
+      "no_tool_rows": 90
     },
     "G8": {
       "rows": 97,
@@ -242,6 +243,11 @@
         "save_training_plan": 6
       },
       "no_tool_rows": 0
+    },
+    "rag_grounded": {
+      "rows": 1,
+      "tool_calls": {},
+      "no_tool_rows": 1
     }
   },
   "unique_answer_ratio_by_guardrail": {
@@ -290,7 +296,7 @@
       "unique_answer_ratio": 100
     },
     "G9": {
-      "rows": 89,
+      "rows": 90,
       "unique_answer_ratio": 100
     },
     "G8": {
@@ -316,6 +322,10 @@
     "TOOLS": {
       "rows": 419,
       "unique_answer_ratio": 74.2
+    },
+    "RAG": {
+      "rows": 1,
+      "unique_answer_ratio": 100
     }
   },
   "eval_leaks": 0,

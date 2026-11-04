@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Converts the generator's OpenAI-style training rows (out/training_ready.jsonl) into the
+// Converts the generator's OpenAI-style training rows (out/work/generator_validated.jsonl) into the
 // exact prompt format the FitCoach app sends to the on-device model:
 //   - two real system messages (tool protocol + real system prompt incl. RAG snippets)
 //   - the app's English greeting as the first assistant message
@@ -7,7 +7,7 @@
 //   - tool results as the app's JSON payload (role "tool")
 // Every assistant message becomes its own row (target = last message).
 //
-// Usage: node scripts/export_app_format.mjs [--in out/training_ready.jsonl] [--out out/work/1_generator_data_app_format.jsonl] [--no-rag]
+// Usage: node scripts/export_app_format.mjs [--in out/work/generator_validated.jsonl] [--out out/work/1_generator_data_app_format.jsonl] [--no-rag]
 
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +19,7 @@ const arg = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : def;
 };
-const IN = path.resolve(ROOT, arg("in", "out/training_ready.jsonl"));
+const IN = path.resolve(ROOT, arg("in", "out/work/generator_validated.jsonl"));
 const OUT = path.resolve(ROOT, arg("out", "out/work/1_generator_data_app_format.jsonl"));
 const USE_RAG = !argv.includes("--no-rag");
 // --incremental: keep rows already converted in OUT and only convert new source rows.

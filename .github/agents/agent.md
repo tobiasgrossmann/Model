@@ -269,7 +269,7 @@ Requirements:
 
 | File | Content | Goes to training? |
 |---|---|---|
-| `out/training_ready.jsonl` | Validated rows, schema from section 9, one object per line | **Yes** |
+| `out/generator_validated.jsonl` | Validated rows, schema from section 9, one object per line | **Yes** |
 | `out/rejects.jsonl` | Rejected rows with reasons, intent id, attempt number | No |
 | `out/run_log.jsonl` | Per-call and per-row events (prompt size, retries, timings) | No |
 | `out/metadata.jsonl` | Per-row sidecar keyed by `id`: intent source, persona, grounding sources, internal policy fields | No |
@@ -337,7 +337,7 @@ Notes from the current code that should change during the refactor:
 A change is done when:
 
 1. No prompt or rule text was added to `.mjs` files.
-2. Output schema is unchanged and `training_ready.jsonl` has no extra fields.
+2. Output schema is unchanged and `generator_validated.jsonl` has no extra fields.
 3. All existing validation checks are still present, or their removal is explicitly justified in the change description.
 4. Tests pass, including the pilot-example golden set.
 5. A stubbed end-to-end run produces `intents_per_batch × samples_per_intent` rows per batch, minus rows that failed after all retries.

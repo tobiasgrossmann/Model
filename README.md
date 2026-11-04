@@ -11,14 +11,14 @@ node run_generation_campaign.mjs --target 2000
 ```
 Stop it with Ctrl+C whenever you like. The file to fine-tune on is always **`out/finetune_data.jsonl`**: one `{"messages":[...]}` per line in the exact format the app uses at runtime (app system prompts, ```` ```tool ```` blocks, RAG snippets), cleaned and deduplicated.
 
-It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else in `out/` is intermediate data; `out/work/` holds the build steps and `out/work/report.json` the quality metrics.
+It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else is intermediate data in `out/work/` (generator output `generated.jsonl`, `generator_validated.jsonl`, `flagged.jsonl`, `rejects.log`, `review.jsonl`, the numbered build steps, and `report.json` with the quality metrics).
 
 What the campaign mixes together:
 - guardrail conversations from `generate.mjs` (converted to the app format),
-- RAG-grounded answers citing `[file.md]` (`--rag-per-cycle 8` per language and cycle, `0` = off),
+- RAG-grounded answers citing `[file.md]` (once at the start, then 1 per language every 10 batches; `--rag-every 0` = off),
 - templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/2_tool_scenarios.jsonl`.
 
-`--fresh` clears all generated data including `out/work/`.
+`--fresh` clears all generated data in `out/work/` (except the document seed cache) and `out/finetune_data.jsonl`.
 
 Fine-tuning notes (Unsloth): use the Qwen chat template and `train_on_responses_only` (`instruction_part="<|im_start|>user\n"`, `response_part="<|im_start|>assistant\n"`); split off a validation set with `dataset.train_test_split(test_size=0.05)`.
 
@@ -56,8 +56,8 @@ The repair command reads recent validation failures from `state/prompt_store/`, 
 ## What this command actually does
 - Runs `generate.mjs` for each guardrail/language batch.
 - Validation happens inline inside `generate.mjs` using `src/validation/index.mjs`.
-- Uses `out/generated.jsonl` as the progress source.
-- `--fresh` clears `out/generated.jsonl`, `out/training_ready.jsonl`, `out/flagged.jsonl`, `out/rejects.log` first.
+- Uses `out/work/generated.jsonl` as the progress source.
+- `--fresh` clears `out/work/generated.jsonl`, `out/work/generator_validated.jsonl`, `out/work/flagged.jsonl`, `out/work/rejects.log` first.
 - Includes a warm-up pass over all `guardrail x language (de/fr/it)` combinations unless `--skip-warmup` is set.
 
 ## How prompts are built in `generate.mjs`
@@ -65,7 +65,7 @@ Each batch prompt is assembled from:
 1. Compact behavior rules from `specs/coach_behavior_spec.json`.
 2. Selected guardrail from `specs/guardrails_spec.json`.
 3. Local RAG retrieval snippets from `rag/` via `local_rag.mjs`.
-4. A random document seed: summary + 2 starter questions (cached in `out/rag_seed_cache.jsonl`).
+4. A random document seed: summary + 2 starter questions (cached in `out/work/rag_seed_cache.jsonl`).
 5. Rotating scenario/persona constraints and 2 few-shot pilot examples.
 
 Output examples are then normalized and enriched with:
@@ -87,8 +87,8 @@ OUT_DIR=/tmp/model-smoke node generate.mjs --guardrail G1 --lang de --count 1 --
 
 Then inspect:
 ```bash
-jq '{id, language, guardrail, tool_policy, trigger, personalization_needed, has_grounding:(.grounding.sources|length), doc_seed:.doc_seed.file_name}' /tmp/model-smoke/generated.jsonl
-jq -r '.issues[]' /tmp/model-smoke/flagged.jsonl | sort | uniq -c
+jq '{id, language, guardrail, tool_policy, trigger, personalization_needed, has_grounding:(.grounding.sources|length), doc_seed:.doc_seed.file_name}' /tmp/model-smoke/work/generated.jsonl
+jq -r '.issues[]' /tmp/model-smoke/work/flagged.jsonl | sort | uniq -c
 ```
 
 Interpretation:

@@ -20,7 +20,7 @@
    d. Parse JSON response (3-phase: intent → skeleton → realization)
    e. Validate output (src/validation/index.mjs)
    f. If validation fails → repair attempt (up to 2 retries)
-   g. Write to out/generated.jsonl or out/flagged.jsonl
+   g. Write to out/work/generated.jsonl or out/work/flagged.jsonl
 ```
 
 ### Key Files
@@ -49,8 +49,8 @@
 
 | File | Purpose |
 |------|---------|
-| `out/generated.jsonl` | Successful generation results |
-| `out/flagged.jsonl` | Validation failures (errors categorized by type) |
+| `out/work/generated.jsonl` | Successful generation results |
+| `out/work/flagged.jsonl` | Validation failures (errors categorized by type) |
 
 ## CLI Usage
 
@@ -206,13 +206,13 @@ Each system prompt (DE/FR/IT) contains:
 
 ```bash
 # Check validation failures
-cat out/flagged.jsonl | jq -r '.[] | select(.errors != null) | .errors[]' | sort | uniq -c | sort -rn
+cat out/work/flagged.jsonl | jq -r '.[] | select(.errors != null) | .errors[]' | sort | uniq -c | sort -rn
 
 # Count errors by guardrail
-cat out/flagged.jsonl | jq -r '.[] | select(.errors != null) | .guardrail' | sort | uniq -c | sort -rn
+cat out/work/flagged.jsonl | jq -r '.[] | select(.errors != null) | .guardrail' | sort | uniq -c | sort -rn
 
 # Count error types
-cat out/flagged.jsonl | jq -r '.[] | select(.errors != null) | .errors[]' | sort | uniq -c | sort -rn
+cat out/work/flagged.jsonl | jq -r '.[] | select(.errors != null) | .errors[]' | sort | uniq -c | sort -rn
 
 # Generate specific guardrail
 node generate.mjs --guardrail G6 --lang de --count 10
@@ -221,7 +221,7 @@ node generate.mjs --guardrail G6 --lang de --count 10
 node generate.mjs --guardrail G8 --lang de --count 5 --repair-attempts 3
 
 # Check generated count
-wc -l out/generated.jsonl
+wc -l out/work/generated.jsonl
 ```
 
 ## File Modification History
@@ -234,9 +234,9 @@ wc -l out/generated.jsonl
 
 ## Quick Start for New Sessions
 1. Read `bug-fix-progress.md` for latest bug status
-2. Check `out/flagged.jsonl` for recent validation failures
+2. Check `out/work/flagged.jsonl` for recent validation failures
 3. Identify error pattern from flagged entries
 4. Apply fix to appropriate file (see Common Error Patterns table)
 5. Run test batch: `node generate.mjs --guardrail <ID> --lang <LANG> --count 10`
-6. Re-check `out/flagged.jsonl` for remaining errors
+6. Re-check `out/work/flagged.jsonl` for remaining errors
 7. Iterate until errors resolved

@@ -12,7 +12,7 @@
 //
 // Notes:
 // - Runs this sequence per batch: generate.mjs (+ inline validation)
-// - After each cycle also generates a few RAG-grounded answers (--rag-per-cycle, 0 = off)
+// - Right at the start and then every 10 batches (--rag-every, 0 = off) it also generates RAG-grounded answers
 // - Reads progress directly from generated.jsonl (already inline-validated)
 // - Performs one mandatory warm-up pass across all guardrail x language pairs
 // - Enforces minimum guardrail/language coverage before the campaign is considered complete
@@ -29,7 +29,7 @@ const TOOL_DIVERSITY_TARGETS = ["save_food_plan", "save_training_plan"];
 const MIN_TOOL_CALLS_PER_LANG = 3;
 
 function countSourceFile() {
-  return path.join(OUT_DIR, "generated.jsonl");
+  return path.join(OUT_DIR, "work", "generated.jsonl");
 }
 
 
@@ -47,7 +47,8 @@ const GENERATE_RETRY_WAIT_MS = parseInt(argVal("generate-retry-wait-ms", "1500")
 const AUTO_REPAIR = process.argv.includes("--auto-repair");
 const AUTO_REPAIR_APPLY = process.argv.includes("--auto-repair-apply");
 const AUTO_REPAIR_LIMIT = parseInt(argVal("auto-repair-limit", "8"), 10);
-const RAG_PER_CYCLE = parseInt(argVal("rag-per-cycle", "8"), 10);
+const RAG_EVERY_BATCHES = parseInt(argVal("rag-every", "10"), 10); // 0 = no RAG-grounded data
+const RAG_PER_LANG = parseInt(argVal("rag-count", "1"), 10); // rows per language per RAG step
 const FRESH = process.argv.includes("--fresh");
 const SKIP_WARMUP = process.argv.includes("--skip-warmup");
 
@@ -90,12 +91,16 @@ function loadGuardrailIds() {
 }
 
 function resetOutFiles() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  const files = ["generated.jsonl", "training_ready.jsonl", "flagged.jsonl", "rejects.log"];
-  for (const name of files) {
-    fs.writeFileSync(path.join(OUT_DIR, name), "", "utf8");
+  const workDir = path.join(OUT_DIR, "work");
+  fs.mkdirSync(workDir, { recursive: true });
+  // Keep the (expensive to rebuild) document seed cache; remove everything else.
+  for (const name of fs.readdirSync(workDir)) {
+    if (name === "rag_seed_cache.jsonl") continue;
+    fs.rmSync(path.join(workDir, name), { recursive: true, force: true });
   }
-  fs.rmSync(path.join(OUT_DIR, "work"), { recursive: true, force: true });
+  for (const name of ["generated.jsonl", "generator_validated.jsonl", "flagged.jsonl", "rejects.log"]) {
+    fs.writeFileSync(path.join(workDir, name), "", "utf8");
+  }
   fs.rmSync(path.join(OUT_DIR, "finetune_data.jsonl"), { force: true });
 }
 
@@ -165,10 +170,10 @@ function finalize(reason) {
 }
 
 async function runRagStep() {
-  if (RAG_PER_CYCLE < 1) return;
+  if (RAG_EVERY_BATCHES < 1 || RAG_PER_LANG < 1) return;
   try {
     await runNode(
-      ["scripts/generate_rag_grounded.mjs", "--count", String(RAG_PER_CYCLE), "--append", "--seed", String(Date.now())],
+      ["scripts/generate_rag_grounded.mjs", "--count", String(RAG_PER_LANG), "--append", "--seed", String(Date.now())],
       "RAG-grounded data"
     );
   } catch (error) {
@@ -275,10 +280,15 @@ async function runAutoRepairStep() {
   }
 }
 
+let batchesRun = 0;
 async function runBatch(guardrail, lang, count) {
   await runGenerateWithRetry(guardrail, lang, count);
   if (AUTO_REPAIR || AUTO_REPAIR_APPLY) {
     await runAutoRepairStep();
+  }
+  batchesRun += 1;
+  if (RAG_EVERY_BATCHES > 0 && batchesRun % RAG_EVERY_BATCHES === 0) {
+    await runRagStep();
   }
 }
 
@@ -407,6 +417,9 @@ async function main() {
   let state = readLanguageCounts();
   printProgress("Start", state, guardrails);
 
+  // Run once right away so a broken server/RAG setup shows up immediately, not hours later.
+  await runRagStep();
+
   if (!SKIP_WARMUP) {
     console.log("Warm-up pass: covering all guardrails across de/fr/it up to the minimum floor...");
     const orderedGuardrails = shuffleInPlace(guardrails);
@@ -422,7 +435,6 @@ async function main() {
       state = readLanguageCounts();
       printProgress(`After warm-up ${guardrail}`, state, guardrails);
     }
-    await runRagStep();
     finalize("after warm-up");
   }
 
@@ -448,7 +460,6 @@ async function main() {
 
     state = readLanguageCounts();
     printProgress(`After cycle ${cycle}`, state, guardrails);
-    await runRagStep();
     finalize(`after cycle ${cycle}`);
 
     if (!ranAny) {

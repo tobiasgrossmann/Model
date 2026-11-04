@@ -109,8 +109,8 @@ function runPromptBenchmark({ targets, promptFileName, promptContent = null }) {
     }
   }
 
-  const accepted = countJsonl(path.join(benchOutDir, 'generated.jsonl'));
-  const flagged = countJsonl(path.join(benchOutDir, 'flagged.jsonl'));
+  const accepted = countJsonl(path.join(benchOutDir, 'work', 'generated.jsonl'));
+  const flagged = countJsonl(path.join(benchOutDir, 'work', 'flagged.jsonl'));
   const score = attempted > 0 ? accepted / attempted : 0;
   fs.rmSync(benchRoot, { recursive: true, force: true });
   return { attempted, accepted, flagged, score };
@@ -454,7 +454,7 @@ async function main() {
 
   if (!failures.length) {
     importFlaggedFailures({
-      flaggedFile: path.join(OUT_DIR, 'flagged.jsonl'),
+      flaggedFile: path.join(OUT_DIR, 'work', 'flagged.jsonl'),
       baseDir: PROMPT_STORE_DIR,
       limit: Number.isFinite(limit) ? Math.max(limit * 4, limit) : null,
     });

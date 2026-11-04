@@ -29,8 +29,10 @@ const SERVER_URL = process.env.LLAMA_URL || "http://game.local:8080/v1/chat/comp
 const SPEC_DIR = process.env.SPEC_DIR || "./specs";       // put the 6 files here
 const PROMPTS_DIR = process.env.PROMPTS_DIR || "./prompts";
 const OUT_DIR = process.env.OUT_DIR || "./out";
+// Intermediate files (generated, validated, flagged, rejects, review, seed cache, reports) live in WORK_DIR.
+const WORK_DIR = path.join(OUT_DIR, "work");
 const RAG_DIR = process.env.RAG_DIR || "./rag";
-const DOC_SEED_CACHE_FILE = process.env.DOC_SEED_CACHE_FILE || path.join(OUT_DIR, "rag_seed_cache.jsonl");
+const DOC_SEED_CACHE_FILE = process.env.DOC_SEED_CACHE_FILE || path.join(WORK_DIR, "rag_seed_cache.jsonl");
 const LANGS = ["de", "fr", "it"];
 
 const SCENARIO_ROTATION = JSON.parse(fs.readFileSync(path.join(SPEC_DIR, "scenario_rotation.json"), "utf8"));
@@ -3677,12 +3679,12 @@ function parseJsonlSafely(text, guardrailId, lang) {
 
 async function runBatch(guardrail, lang, count) {
   console.log(`-> ${guardrail.id} (${lang}), ${count} examples`);
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-  const outFile = path.join(OUT_DIR, "generated.jsonl");
-  const trainingReadyFile = path.join(OUT_DIR, "training_ready.jsonl");
-  const rejFile = path.join(OUT_DIR, "rejects.log");
-  const flaggedFile = path.join(OUT_DIR, "flagged.jsonl");
-  const reviewFile = path.join(OUT_DIR, "review.jsonl");
+  fs.mkdirSync(WORK_DIR, { recursive: true });
+  const outFile = path.join(WORK_DIR, "generated.jsonl");
+  const trainingReadyFile = path.join(WORK_DIR, "generator_validated.jsonl");
+  const rejFile = path.join(WORK_DIR, "rejects.log");
+  const flaggedFile = path.join(WORK_DIR, "flagged.jsonl");
+  const reviewFile = path.join(WORK_DIR, "review.jsonl");
   if (!fs.existsSync(outFile)) {
     fs.writeFileSync(outFile, "", "utf8");
   }
@@ -3929,7 +3931,7 @@ async function main() {
 
   if (BALANCE_TO > 0) {
     const have = {};
-    for (const row of loadJsonlRecords(path.join(OUT_DIR, "training_ready.jsonl"))) {
+    for (const row of loadJsonlRecords(path.join(WORK_DIR, "generator_validated.jsonl"))) {
       const key = `${String(row.guardrail || "").toUpperCase()}/${row.language}`;
       have[key] = (have[key] || 0) + 1;
     }
@@ -3973,12 +3975,12 @@ async function main() {
     Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, () => worker())
   );
 
-  const trainingReadyFile = path.join(OUT_DIR, "training_ready.jsonl");
+  const trainingReadyFile = path.join(WORK_DIR, "generator_validated.jsonl");
   const diversitySource = loadJsonlRecords(trainingReadyFile);
   if (diversitySource.length || allGenerated.length) {
     const diversity = buildDiversityReport(diversitySource.length ? diversitySource : allGenerated);
-    fs.writeFileSync(path.join(OUT_DIR, "diversity_report.json"), JSON.stringify(diversity, null, 2) + "\n");
-    console.log(`Diversity report written to ${path.join(OUT_DIR, "diversity_report.json")}`);
+    fs.writeFileSync(path.join(WORK_DIR, "diversity_report.json"), JSON.stringify(diversity, null, 2) + "\n");
+    console.log(`Diversity report written to ${path.join(WORK_DIR, "diversity_report.json")}`);
   }
   console.log(`Done. ${allGenerated.length} accepted, ${crashedJobs} crashed job(s).`);
 }
