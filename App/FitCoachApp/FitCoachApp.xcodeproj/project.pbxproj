@@ -25,6 +25,8 @@
 		400000000000000000000021 /* RAG in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000021 /* RAG */; };
 		400000000000000000000022 /* prompts in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000022 /* prompts */; };
 		400000000000000000000023 /* ModelDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000025 /* ModelDownloader.swift */; };
+		400000000000000000000024 /* ModelDownloaderStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000026 /* ModelDownloaderStorageTests.swift */; };
+		400000000000000000000025 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 100000000000000000000027 /* XCTest.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -49,6 +51,9 @@
 		100000000000000000000023 /* FitCoachApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FitCoachApp.entitlements; sourceTree = "<group>"; };
 		100000000000000000000024 /* FitCoachAppApp-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "FitCoachAppApp-Bridging-Header.h"; sourceTree = "<group>"; };
 		100000000000000000000025 /* ModelDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloader.swift; sourceTree = "<group>"; };
+		100000000000000000000026 /* ModelDownloaderStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloaderStorageTests.swift; sourceTree = "<group>"; };
+		100000000000000000000027 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = Platforms/iPhoneOS.platform/Developer/Library/Frameworks/XCTest.framework; sourceTree = DEVELOPER_DIR; };
+		100000000000000000000028 /* FitCoachAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FitCoachAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,6 +61,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		300000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				400000000000000000000025 /* XCTest.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -71,6 +84,7 @@
 				200000000000000000000005 /* ViewModels */,
 				200000000000000000000006 /* Views */,
 				200000000000000000000007 /* Resources */,
+				200000000000000000000008 /* FitCoachAppTests */,
 				100000000000000000000020 /* Assets.xcassets */,
 				100000000000000000000023 /* FitCoachApp.entitlements */,
 				100000000000000000000024 /* FitCoachAppApp-Bridging-Header.h */,
@@ -82,8 +96,17 @@
 			isa = PBXGroup;
 			children = (
 				100000000000000000000001 /* FitCoachApp.app */,
+				100000000000000000000028 /* FitCoachAppTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		200000000000000000000008 /* FitCoachAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				100000000000000000000026 /* ModelDownloaderStorageTests.swift */,
+			);
+			path = ../FitCoachAppTests;
 			sourceTree = "<group>";
 		};
 		200000000000000000000003 /* Models */ = {
@@ -157,6 +180,23 @@
 			productReference = 100000000000000000000001 /* FitCoachApp.app */;
 			productType = "com.apple.product-type.application";
 		};
+		500000000000000000000002 /* FitCoachAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 800000000000000000000003 /* Build configuration list for PBXNativeTarget "FitCoachAppTests" */;
+			buildPhases = (
+				300000000000000000000005 /* Sources */,
+				300000000000000000000004 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				900000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = FitCoachAppTests;
+			productName = FitCoachAppTests;
+			productReference = 100000000000000000000028 /* FitCoachAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -186,6 +226,7 @@
 			projectRoot = "";
 			targets = (
 				500000000000000000000001 /* FitCoachApp */,
+				500000000000000000000002 /* FitCoachAppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -202,6 +243,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		900000000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 500000000000000000000001 /* FitCoachApp */;
+			targetProxy = 910000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXContainerItemProxy section */
+		910000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 600000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 500000000000000000000001;
+			remoteInfo = FitCoachApp;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXSourcesBuildPhase section */
 		300000000000000000000001 /* Sources */ = {
@@ -223,6 +282,14 @@
 				40000000000000000000001C /* AboutView.swift in Sources */,
 				40000000000000000000001D /* DocumentViewer.swift in Sources */,
 				400000000000000000000023 /* ModelDownloader.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		300000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				400000000000000000000024 /* ModelDownloaderStorageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -400,6 +467,46 @@
 			};
 			name = Release;
 		};
+		700000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fitcoach.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FitCoachApp.app/FitCoachApp";
+			};
+			name = Debug;
+		};
+		700000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.fitcoach.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FitCoachApp.app/FitCoachApp";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -417,6 +524,15 @@
 			buildConfigurations = (
 				700000000000000000000003 /* Debug */,
 				700000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		800000000000000000000003 /* Build configuration list for PBXNativeTarget "FitCoachAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				700000000000000000000005 /* Debug */,
+				700000000000000000000006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

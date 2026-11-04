@@ -27,9 +27,7 @@ struct AboutView: View {
 
                 Section("Model") {
                     Text("Primary runtime: on-device GGUF inference (llama.cpp, CPU)")
-                    Text("Model file: model.gguf in the app bundle or Application Support/FitCoachApp/")
                     Text("Context size: 4096 tokens")
-                    Text("Fallback: OpenAI-compatible endpoint at http://127.0.0.1:8080/v1/chat/completions")
                     Text("Tools: get_user_health_data(), save_food_plan(), save_training_plan()")
                 }
 

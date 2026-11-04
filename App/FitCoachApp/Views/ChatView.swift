@@ -90,6 +90,12 @@ private struct ModelDownloadGate: View {
                     ProgressView(value: downloader.progress)
                         .tint(.orange)
                 }
+                Text("Free space: \(downloader.freeSpaceText)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text("Estimated model size: ~\(downloader.requiredSpaceText)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
@@ -99,10 +105,37 @@ private struct ModelDownloadGate: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button("Retry download") {
-                    downloader.startDownload()
+                if downloader.canResume {
+                    Text("A partial download was saved and will resume automatically.")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
                 }
-                .buttonStyle(.bordered)
+                if let retryStatus = downloader.retryStatusText {
+                    Text(retryStatus)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+                if downloader.updateAvailable {
+                    Text("A newer model version is available.")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+                Text("Free space: \(downloader.freeSpaceText)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                if downloader.updateAvailable {
+                    HStack(spacing: 8) {
+                        Button("Update now") {
+                            downloader.updateNow()
+                        }
+                        .buttonStyle(.borderedProminent)
+
+                        Button("Keep current") {
+                            downloader.keepCurrentModel()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
             case .idle:
                 ProgressView()
                 Text("Preparing local model…")
@@ -160,8 +193,6 @@ private struct LogoBadge: View {
         HStack(spacing: 6) {
             Image(systemName: "bolt.heart.fill")
                 .foregroundStyle(.orange)
-            Text("HEICO")
-                .font(.headline)
         }
     }
 }
