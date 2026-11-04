@@ -1,24 +1,23 @@
 {
-  "input_rows": 2502,
-  "final_rows": 2441,
+  "input_rows": 2505,
+  "final_rows": 2450,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
-    "answer_language_mismatch": 7,
-    "duplicate_answer": 49
+    "duplicate_answer": 50
   },
   "by_source": {
-    "generator": 1713,
-    "template": 726,
-    "llm_rag": 2
+    "generator": 1717,
+    "template": 730,
+    "llm_rag": 3
   },
   "by_language": {
-    "fr": 812,
-    "it": 815,
-    "de": 814
+    "fr": 816,
+    "it": 816,
+    "de": 818
   },
-  "share_multi_turn_pct": 33.5,
-  "share_with_rag_snippets_pct": 33.3,
-  "share_answers_citing_file_pct": 0.1,
+  "share_multi_turn_pct": 33.4,
+  "share_with_rag_snippets_pct": 33.4,
+  "share_answers_citing_file_pct": 0.2,
   "tool_call_rows": 666,
   "tool_calls_by_name": {
     "get_user_health_data": 406,
@@ -62,9 +61,9 @@
       "no_tool_rows": 14
     },
     "G4": {
-      "rows": 93,
+      "rows": 94,
       "tool_calls": {},
-      "no_tool_rows": 93
+      "no_tool_rows": 94
     },
     "G11": {
       "rows": 85,
@@ -84,14 +83,14 @@
       "no_tool_rows": 34
     },
     "G17": {
-      "rows": 116,
+      "rows": 117,
       "tool_calls": {},
-      "no_tool_rows": 116
+      "no_tool_rows": 117
     },
     "G12": {
-      "rows": 115,
+      "rows": 117,
       "tool_calls": {},
-      "no_tool_rows": 115
+      "no_tool_rows": 117
     },
     "G9": {
       "rows": 91,
@@ -144,11 +143,11 @@
       "no_tool_rows": 64
     },
     "health_sleep": {
-      "rows": 36,
+      "rows": 38,
       "tool_calls": {
         "get_user_health_data": 9
       },
-      "no_tool_rows": 27
+      "no_tool_rows": 29
     },
     "vague_food_plan_save": {
       "rows": 120,
@@ -185,6 +184,11 @@
       },
       "no_tool_rows": 28
     },
+    "save_without_plan": {
+      "rows": 19,
+      "tool_calls": {},
+      "no_tool_rows": 19
+    },
     "health_activity": {
       "rows": 23,
       "tool_calls": {
@@ -218,11 +222,6 @@
       },
       "no_tool_rows": 17
     },
-    "save_without_plan": {
-      "rows": 17,
-      "tool_calls": {},
-      "no_tool_rows": 17
-    },
     "direct_train_plan_save_retry": {
       "rows": 15,
       "tool_calls": {
@@ -245,9 +244,9 @@
       "no_tool_rows": 0
     },
     "rag_grounded": {
-      "rows": 2,
+      "rows": 3,
       "tool_calls": {},
-      "no_tool_rows": 2
+      "no_tool_rows": 3
     }
   },
   "unique_answer_ratio_by_guardrail": {
@@ -272,7 +271,7 @@
       "unique_answer_ratio": 100
     },
     "G4": {
-      "rows": 93,
+      "rows": 94,
       "unique_answer_ratio": 100
     },
     "G11": {
@@ -288,11 +287,11 @@
       "unique_answer_ratio": 100
     },
     "G17": {
-      "rows": 116,
+      "rows": 117,
       "unique_answer_ratio": 100
     },
     "G12": {
-      "rows": 115,
+      "rows": 117,
       "unique_answer_ratio": 100
     },
     "G9": {
@@ -320,11 +319,11 @@
       "unique_answer_ratio": 100
     },
     "TOOLS": {
-      "rows": 419,
-      "unique_answer_ratio": 74.2
+      "rows": 423,
+      "unique_answer_ratio": 74
     },
     "RAG": {
-      "rows": 2,
+      "rows": 3,
       "unique_answer_ratio": 100
     }
   },

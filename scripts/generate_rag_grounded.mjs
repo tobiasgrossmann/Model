@@ -17,6 +17,7 @@ import path from "node:path";
 import { ROOT, LANGS, systemPrompt, ragContext, writeJsonl, mulberry32 } from "./lib/app_format.mjs";
 import { appSearch, expandEpisode } from "./lib/episodes.mjs";
 import { validateGroundedAnswer, validateQuestion } from "./lib/grounded_validation.mjs";
+import { callServer, createFailureGuard } from "./lib/llm.mjs";
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => {
@@ -29,7 +30,6 @@ const OUT = path.resolve(ROOT, arg("out", "out/work/3_rag_grounded.jsonl"));
 const DRY_RUN = argv.includes("--dry-run");
 // --append keeps existing rows in OUT; accepted rows are always written to disk immediately.
 const APPEND = argv.includes("--append");
-const SERVER_URL = process.env.LLAMA_URL || "http://game.local:8080/v1/chat/completions";
 const LANG_NAME = { de: "Deutsch", fr: "Französisch", it: "Italienisch" };
 
 const rng = mulberry32(SEED);
@@ -49,25 +49,6 @@ function loadChunks() {
     }
   }
   return chunks;
-}
-
-async function callServer(messages, { temperature, maxTokens }) {
-  const res = await fetch(SERVER_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(180_000),
-    body: JSON.stringify({
-      messages,
-      temperature,
-      top_p: 0.95,
-      max_tokens: maxTokens,
-      stream: false,
-      chat_template_kwargs: { enable_thinking: false },
-    }),
-  });
-  if (!res.ok) throw new Error(`Server error ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  return (data?.choices?.[0]?.message?.content || "").trim();
 }
 
 function questionPrompt(lang, chunk) {
@@ -111,6 +92,7 @@ const rows = [];
 const stats = { questions: 0, badQuestion: 0, notRetrieved: 0, badAnswer: 0, accepted: 0 };
 const issueCounts = {};
 const seenQuestions = new Set();
+const guard = createFailureGuard();
 
 for (const lang of LANGS) {
   let accepted = 0;
@@ -121,6 +103,7 @@ for (const lang of LANGS) {
     try {
       const question = (await callServer(questionPrompt(lang, chunk), { temperature: 0.9, maxTokens: 80 })).replace(/^["„«»“]+|["“»«]+$/g, "").trim();
       stats.questions++;
+      guard.ok();
       if (!validateQuestion(question) || seenQuestions.has(question)) {
         stats.badQuestion++;
         continue;
@@ -154,11 +137,7 @@ for (const lang of LANGS) {
       stats.accepted++;
       process.stdout.write(`\r${lang} ${accepted}/${COUNT}`);
     } catch (err) {
-      console.error(`\nrequest failed: ${err.message}`);
-      if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(String(err.cause || err.message))) {
-        console.error(`Server not reachable at ${SERVER_URL}. Set LLAMA_URL or start the server.`);
-        process.exit(1);
-      }
+      guard.fail(err);
     }
   }
   console.log();

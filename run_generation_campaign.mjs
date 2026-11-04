@@ -13,6 +13,7 @@
 // Notes:
 // - Runs this sequence per batch: generate.mjs (+ inline validation)
 // - Right at the start and then every 10 batches (--rag-every, 0 = off) it also generates RAG-grounded answers
+// - Right at the start and then every 5 batches (--tool-every, 0 = off) it also generates LLM-written tool scenarios
 // - Reads progress directly from generated.jsonl (already inline-validated)
 // - Performs one mandatory warm-up pass across all guardrail x language pairs
 // - Enforces minimum guardrail/language coverage before the campaign is considered complete
@@ -49,6 +50,8 @@ const AUTO_REPAIR_APPLY = process.argv.includes("--auto-repair-apply");
 const AUTO_REPAIR_LIMIT = parseInt(argVal("auto-repair-limit", "8"), 10);
 const RAG_EVERY_BATCHES = parseInt(argVal("rag-every", "10"), 10); // 0 = no RAG-grounded data
 const RAG_PER_LANG = parseInt(argVal("rag-count", "1"), 10); // rows per language per RAG step
+const TOOL_EVERY_BATCHES = parseInt(argVal("tool-every", "5"), 10); // 0 = no LLM tool scenarios
+const TOOL_PER_LANG = parseInt(argVal("tool-count", "1"), 10); // episodes per language per tool step
 const FRESH = process.argv.includes("--fresh");
 const SKIP_WARMUP = process.argv.includes("--skip-warmup");
 
@@ -182,6 +185,19 @@ async function runRagStep() {
   }
 }
 
+async function runToolStep() {
+  if (TOOL_EVERY_BATCHES < 1 || TOOL_PER_LANG < 1) return;
+  try {
+    await runNode(
+      ["scripts/generate_tool_llm.mjs", "--count", String(TOOL_PER_LANG), "--append", "--seed", String(Date.now())],
+      "LLM tool scenarios"
+    );
+  } catch (error) {
+    if (stopping) throw error;
+    console.warn(`  ! LLM tool scenario step failed; continuing. ${error.message}`);
+  }
+}
+
 async function onStop(signal) {
   if (stopping) process.exit(130);
   stopping = true;
@@ -289,6 +305,9 @@ async function runBatch(guardrail, lang, count) {
   batchesRun += 1;
   if (RAG_EVERY_BATCHES > 0 && batchesRun % RAG_EVERY_BATCHES === 0) {
     await runRagStep();
+  }
+  if (TOOL_EVERY_BATCHES > 0 && batchesRun % TOOL_EVERY_BATCHES === 0) {
+    await runToolStep();
   }
 }
 
@@ -419,6 +438,7 @@ async function main() {
 
   // Run once right away so a broken server/RAG setup shows up immediately, not hours later.
   await runRagStep();
+  await runToolStep();
 
   if (!SKIP_WARMUP) {
     console.log("Warm-up pass: covering all guardrails across de/fr/it up to the minimum floor...");

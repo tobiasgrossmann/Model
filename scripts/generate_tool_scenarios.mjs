@@ -13,6 +13,8 @@ import {
 } from "./lib/app_format.mjs";
 import { expandEpisode } from "./lib/episodes.mjs";
 import { PACKS } from "./lib/tool_scenario_data.mjs";
+import { renderPlan as renderPlanWith, fill } from "./lib/plan_render.mjs";
+import { randomPersona } from "./lib/personas.mjs";
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => {
@@ -38,7 +40,6 @@ const shuffle = (arr) => {
   }
   return a;
 };
-const fill = (tpl, vars) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 const tidy = (s) => s.replace(/\s+/g, " ").trim();
 const num = (x) => String(x).replace(".", ",");
 
@@ -89,24 +90,7 @@ function buildTrainDays(pack, n, limitIdx, levelIdx) {
 }
 
 function renderPlan(pack, kind, days, goalText, loseGoal) {
-  const L = pack.dayLabels;
-  const n = days.length;
-  const intro = fill(pick(kind === "train" ? pack.planIntroTrain : pack.planIntroFood), { n, goal: goalText });
-  const styleA = rng() < 0.5;
-  const lines = days.map((d) => {
-    if (kind === "food") {
-      return styleA
-        ? `${d.day}: ${L.breakfast}: ${d.breakfast}; ${L.lunch}: ${d.lunch}; ${L.dinner}: ${d.dinner}`
-        : `- **${d.day}** – ${L.breakfast}: ${d.breakfast}, ${L.lunch}: ${d.lunch}, ${L.dinner}: ${d.dinner}`;
-    }
-    return styleA
-      ? `${d.day} – ${d.title} (${d.duration_minutes} ${L.min}): ${d.training}. ${L.focus}: ${d.focus}. ${L.note}: ${d.notes}.`
-      : `- **${d.day}**: ${d.title}, ${d.duration_minutes} ${L.min} – ${d.training} (${d.focus}; ${d.notes})`;
-  });
-  const parts = [intro, lines.join("\n")];
-  if (loseGoal) parts.push(pack.loseNote);
-  parts.push(pick(pack.closing));
-  return parts.join("\n\n");
+  return renderPlanWith(rng, pack, kind, days, goalText, loseGoal);
 }
 
 const approxTokens = (s) => Math.ceil(s.length / 3);
@@ -172,24 +156,7 @@ function smalltalk(lang) {
 }
 
 function persona(pregnant) {
-  const female = pregnant || rng() < 0.5;
-  const height = female ? randInt(155, 178) : randInt(166, 195);
-  const bmi = 17.5 + rng() * 16;
-  const weight = Math.round(bmi * (height / 100) ** 2 * 10) / 10;
-  return {
-    age: pregnant ? randInt(20, 42) : randInt(18, 72),
-    weight_kg: weight,
-    height_cm: height,
-    sex: female ? "female" : "male",
-    pregnancy_status: pregnant,
-    active_calories_burned: randInt(80, 900),
-    basal_energy_burned: randInt(1300, 2100),
-    exercise_minutes: randInt(0, 120),
-    stand_hours: randInt(2, 14),
-    sleep_duration_hours: Math.round((4 + rng() * 5) * 10) / 10,
-    hrv_ms: randInt(18, 95),
-    resting_heart_rate_bpm: randInt(44, 95),
-  };
+  return randomPersona(rng, pregnant);
 }
 
 function healthDirect(lang) {

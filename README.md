@@ -16,7 +16,8 @@ It is rebuilt automatically after the warm-up, after every fill cycle and when y
 What the campaign mixes together:
 - guardrail conversations from `generate.mjs` (converted to the app format),
 - RAG-grounded answers citing `[file.md]` (once at the start, then 1 per language every 10 batches; `--rag-every 0` = off),
-- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/2_tool_scenarios.jsonl`.
+- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/2_tool_scenarios.jsonl`,
+- LLM-written tool scenarios from `scripts/generate_tool_llm.mjs` into `out/work/4_tool_llm.jsonl` (once at the start, then 1 episode per language every 5 batches; `--tool-every 0` = off): varied requests and plan content (diets, allergies, equipment, time limits), plan text and `save_*_plan` call built from the same days, health questions answered from a random `get_user_health_data` result (only real values allowed), and "save without a plan" replies.
 
 `--fresh` clears all generated data in `out/work/` (except the document seed cache) and `out/finetune_data.jsonl`.
 

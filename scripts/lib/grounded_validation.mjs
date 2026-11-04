@@ -3,9 +3,9 @@
 // content from the cited snippets.
 
 const STOP = {
-  de: ["der", "die", "das", "und", "ist", "nicht", "mit", "ein", "eine", "für", "auf", "dass", "wird", "sich", "auch", "zu", "den", "von", "bei"],
-  fr: ["le", "la", "les", "des", "est", "pas", "avec", "une", "pour", "dans", "que", "qui", "sur", "du", "et", "au", "ce", "ton", "ta"],
-  it: ["il", "la", "le", "gli", "che", "non", "con", "una", "per", "nel", "della", "del", "sono", "anche", "di", "è", "un", "tuo", "tua"],
+  de: ["der", "die", "das", "und", "ist", "nicht", "mit", "ein", "eine", "für", "auf", "dass", "wird", "sich", "auch", "zu", "den", "von", "bei", "du", "ich", "dir", "dein", "deine", "deinen", "wie", "hast", "oder", "noch", "aber", "dich", "mir", "mich"],
+  fr: ["le", "la", "les", "des", "est", "pas", "avec", "une", "pour", "dans", "que", "qui", "sur", "et", "au", "ce", "ton", "ta", "tu", "je", "vous", "mais", "tes", "mon", "plus", "ou", "comment"],
+  it: ["il", "la", "le", "gli", "che", "non", "con", "una", "per", "nel", "della", "del", "sono", "anche", "di", "è", "un", "tuo", "tua", "ho", "sei", "come", "ma", "più", "mi", "ti", "hai", "quanti", "quale"],
 };
 
 export function detectLanguage(text) {
