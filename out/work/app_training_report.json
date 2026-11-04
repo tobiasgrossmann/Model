@@ -1,33 +1,33 @@
 {
-  "input_rows": 2469,
-  "final_rows": 2408,
+  "input_rows": 2489,
+  "final_rows": 2428,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
     "answer_language_mismatch": 7,
     "duplicate_answer": 49
   },
   "by_source": {
-    "generator": 1682,
+    "generator": 1702,
     "template": 726
   },
   "by_language": {
-    "fr": 801,
-    "it": 804,
-    "de": 803
+    "fr": 807,
+    "it": 812,
+    "de": 809
   },
   "share_multi_turn_pct": 33.5,
   "share_with_rag_snippets_pct": 33.3,
   "share_answers_citing_file_pct": 0,
-  "tool_call_rows": 656,
+  "tool_call_rows": 663,
   "tool_calls_by_name": {
-    "get_user_health_data": 396,
+    "get_user_health_data": 403,
     "save_training_plan": 117,
     "save_food_plan": 143
   },
   "tool_json_tokens_est": {
-    "mean": 106,
+    "mean": 105,
     "p50": 20,
-    "p95": 378,
+    "p95": 377,
     "max": 450
   },
   "tool_by_scenario": {
@@ -44,11 +44,11 @@
       "no_tool_rows": 94
     },
     "G10": {
-      "rows": 198,
+      "rows": 204,
       "tool_calls": {
-        "get_user_health_data": 100
+        "get_user_health_data": 103
       },
-      "no_tool_rows": 98
+      "no_tool_rows": 101
     },
     "G13": {
       "rows": 93,
@@ -66,16 +66,16 @@
       "no_tool_rows": 93
     },
     "G11": {
-      "rows": 82,
+      "rows": 85,
       "tool_calls": {},
-      "no_tool_rows": 82
+      "no_tool_rows": 85
     },
     "G6": {
-      "rows": 161,
+      "rows": 167,
       "tool_calls": {
-        "get_user_health_data": 79
+        "get_user_health_data": 82
       },
-      "no_tool_rows": 82
+      "no_tool_rows": 85
     },
     "G5": {
       "rows": 34,
@@ -83,9 +83,9 @@
       "no_tool_rows": 34
     },
     "G17": {
-      "rows": 113,
+      "rows": 116,
       "tool_calls": {},
-      "no_tool_rows": 113
+      "no_tool_rows": 116
     },
     "G12": {
       "rows": 115,
@@ -105,11 +105,11 @@
       "no_tool_rows": 97
     },
     "G15": {
-      "rows": 171,
+      "rows": 173,
       "tool_calls": {
-        "get_user_health_data": 85
+        "get_user_health_data": 86
       },
-      "no_tool_rows": 86
+      "no_tool_rows": 87
     },
     "G7": {
       "rows": 165,
@@ -254,7 +254,7 @@
       "unique_answer_ratio": 100
     },
     "G10": {
-      "rows": 98,
+      "rows": 101,
       "unique_answer_ratio": 100
     },
     "G13": {
@@ -270,11 +270,11 @@
       "unique_answer_ratio": 100
     },
     "G11": {
-      "rows": 82,
+      "rows": 85,
       "unique_answer_ratio": 100
     },
     "G6": {
-      "rows": 82,
+      "rows": 85,
       "unique_answer_ratio": 100
     },
     "G5": {
@@ -282,7 +282,7 @@
       "unique_answer_ratio": 100
     },
     "G17": {
-      "rows": 113,
+      "rows": 116,
       "unique_answer_ratio": 100
     },
     "G12": {
@@ -298,7 +298,7 @@
       "unique_answer_ratio": 100
     },
     "G15": {
-      "rows": 86,
+      "rows": 87,
       "unique_answer_ratio": 100
     },
     "G7": {

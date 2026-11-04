@@ -5,6 +5,46 @@
 node run_generation_campaign.mjs --target 2000 --count 1 --fresh
 ```
 
+## Training data (one command, one output file)
+```bash
+node run_generation_campaign.mjs --target 2000
+```
+Stop it with Ctrl+C whenever you like. The file to fine-tune on is always **`out/training_final.jsonl`**: one `{"messages":[...]}` per line in the exact format the app uses at runtime (app system prompts, ```` ```tool ```` blocks, RAG snippets), cleaned and deduplicated.
+
+It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else in `out/` is intermediate data; `out/work/` holds the build steps and `out/work/app_training_report.json` the quality metrics.
+
+What the campaign mixes together:
+- guardrail conversations from `generate.mjs` (converted to the app format),
+- RAG-grounded answers citing `[file.md]` (`--rag-per-cycle 8` per language and cycle, `0` = off),
+- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/tool_scenarios.jsonl`.
+
+`--fresh` clears all generated data including `out/work/`.
+
+Fine-tuning notes (Unsloth): use the Qwen chat template and `train_on_responses_only` (`instruction_part="<|im_start|>user\n"`, `response_part="<|im_start|>assistant\n"`); split off a validation set with `dataset.train_test_split(test_size=0.05)`.
+
+The individual steps can still be run by hand (`scripts/export_app_format.mjs`, `scripts/generate_rag_grounded.mjs`, `scripts/generate_tool_scenarios.mjs`, `scripts/clean_and_report.mjs`), but that is not necessary.
+
+### Tool-call format
+The app offers three tools: `get_user_health_data`, `save_food_plan`, `save_training_plan`. The model answers with exactly one fenced block:
+
+````
+```tool
+{"tool":"save_training_plan","arguments":{"plan":{"days":[{"day":"Monday","title":"...","duration_minutes":30,"frequency":"...","training":"...","focus":"...","notes":"..."}]}}}
+```
+````
+
+- `get_user_health_data` takes no arguments; the app answers with a `tool` message containing the health metrics.
+- Save tools may only be called when the plan was already shown in the chat; otherwise the model must ask first.
+- The tool-instruction block lives in `App/FitCoachApp/Services/GGUFToolProtocol.swift` and is mirrored in `scripts/lib/app_format.mjs` (`node tests/tool_eval/check_instructions_match.mjs` verifies both are identical).
+- Each training row's target is the last assistant message; compute the loss only on it.
+
+### Tool-call eval
+Fixed eval set (`tests/tool_eval/cases.json`, 39 cases in de/fr/it) run on-device via the Swift harness:
+```bash
+HARNESS_EVAL=tests/tool_eval/cases.json HARNESS_EVAL_OUT=out/eval_results.json tests/swift/LlamaEngineHarness/run.sh
+```
+Baseline of the untrained model: 32/39 (fails: vague plan requests trigger the health tool; "save my plan" without a plan hallucinates a save call).
+
 ## Prompt self-improvement
 ```bash
 node repair_prompts.mjs --prompt generation.md --limit 8

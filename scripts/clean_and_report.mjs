@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Merges, cleans and measures app-format training data.
 //
-// Inputs (those that exist): out/training_app_format.jsonl, out/tool_scenarios.jsonl, out/rag_grounded.jsonl
-// Outputs: out/training_app_final.jsonl, out/app_training_removed.jsonl, out/app_training_report.json
+// Inputs (those that exist): out/work/training_app_format.jsonl, out/work/tool_scenarios.jsonl, out/work/rag_grounded.jsonl
+// Output: out/training_final.jsonl (messages only, the file to train on); the rest goes to out/work/
 //
-// Usage: node scripts/clean_and_report.mjs [--in a.jsonl,b.jsonl] [--out out/training_app_final.jsonl]
+// Usage: node scripts/clean_and_report.mjs [--in a.jsonl,b.jsonl] [--out out/training_final.jsonl]
 //          [--max-dup-generator 1] [--max-dup-template 15] [--eval tests/tool_eval/cases.json]
 
 import fs from "node:fs";
@@ -17,15 +17,18 @@ const arg = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : def;
 };
-const DEFAULT_INPUTS = ["out/training_app_format.jsonl", "out/tool_scenarios.jsonl", "out/rag_grounded.jsonl"];
+const DEFAULT_INPUTS = ["out/work/training_app_format.jsonl", "out/work/tool_scenarios.jsonl", "out/work/rag_grounded.jsonl"];
 const INPUTS = arg("in", DEFAULT_INPUTS.join(",")).split(",").map((p) => path.resolve(ROOT, p)).filter((p) => fs.existsSync(p));
-const OUT = path.resolve(ROOT, arg("out", "out/training_app_final.jsonl"));
-const REMOVED = path.resolve(ROOT, "out/app_training_removed.jsonl");
-const REPORT = path.resolve(ROOT, "out/app_training_report.json");
+// OUT is the file to train on: only {"messages":[...]} per line (Unsloth/TRL ready).
+// The same rows with metadata (id, language, scenario, ...) go to out/work/.
+const OUT = path.resolve(ROOT, arg("out", "out/training_final.jsonl"));
+const RICH = path.resolve(ROOT, "out/work/training_app_final.jsonl");
+const REMOVED = path.resolve(ROOT, "out/work/app_training_removed.jsonl");
+const REPORT = path.resolve(ROOT, "out/work/app_training_report.json");
 const MAX_DUP_GEN = Number(arg("max-dup-generator", 1));
 const MAX_DUP_TEMPLATE = Number(arg("max-dup-template", 15));
 const DROP_SUSPECTS = argv.includes("--drop-suspects");
-const SUSPECTS = path.resolve(ROOT, "out/app_training_suspects.jsonl");
+const SUSPECTS = path.resolve(ROOT, "out/work/app_training_suspects.jsonl");
 const EVAL_FILE = path.resolve(ROOT, arg("eval", "tests/tool_eval/cases.json"));
 
 const TOOL_NAMES = new Set(appTools().map((t) => t.function.name));
@@ -147,7 +150,8 @@ const leakSet = new Set(evalLeaks);
 const finalRows = kept.filter((r) => !leakSet.has(r.id));
 for (const r of kept) if (leakSet.has(r.id)) drop(r, "eval_leak");
 
-writeJsonl(OUT, finalRows);
+writeJsonl(OUT, finalRows.map((r) => ({ messages: r.messages })));
+writeJsonl(RICH, finalRows);
 writeJsonl(REMOVED, removed);
 writeJsonl(SUSPECTS, suspects);
 
@@ -205,5 +209,6 @@ const report = {
   qa_mismatch_suspects: suspects.length,
 };
 fs.writeFileSync(REPORT, JSON.stringify(report, null, 2));
-console.log(JSON.stringify(report, null, 2));
+if (!argv.includes("--quiet")) console.log(JSON.stringify(report, null, 2));
+else console.log(`by_source=${JSON.stringify(report.by_source)} multi_turn=${report.share_multi_turn_pct}% rag=${report.share_with_rag_snippets_pct}% citing=${report.share_answers_citing_file_pct}% tool_rows=${report.tool_call_rows} removed=${JSON.stringify(report.removed_by_reason)}`);
 console.log(`\nwrote ${finalRows.length} rows -> ${path.relative(ROOT, OUT)}; removed ${removed.length} -> ${path.relative(ROOT, REMOVED)}; report -> ${path.relative(ROOT, REPORT)}`);

@@ -3,11 +3,16 @@
 // until each target language count is reached.
 //
 // Usage:
-//   node run_generation_campaign.mjs
+//   node run_generation_campaign.mjs --target 2000
 //   node run_generation_campaign.mjs --target 2000 --fresh
+//
+// The only file to train on is out/training_final.jsonl. It is rebuilt after the warm-up,
+// after every fill cycle and when the run is stopped (Ctrl+C), so you can stop at any time.
+// Everything else in out/ (incl. out/work/) is intermediate data.
 //
 // Notes:
 // - Runs this sequence per batch: generate.mjs (+ inline validation)
+// - After each cycle also generates a few RAG-grounded answers (--rag-per-cycle, 0 = off)
 // - Reads progress directly from generated.jsonl (already inline-validated)
 // - Performs one mandatory warm-up pass across all guardrail x language pairs
 // - Enforces minimum guardrail/language coverage before the campaign is considered complete
@@ -15,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 const SPEC_DIR = process.env.SPEC_DIR || "./specs";
 const OUT_DIR = process.env.OUT_DIR || "./out";
@@ -42,6 +47,7 @@ const GENERATE_RETRY_WAIT_MS = parseInt(argVal("generate-retry-wait-ms", "1500")
 const AUTO_REPAIR = process.argv.includes("--auto-repair");
 const AUTO_REPAIR_APPLY = process.argv.includes("--auto-repair-apply");
 const AUTO_REPAIR_LIMIT = parseInt(argVal("auto-repair-limit", "8"), 10);
+const RAG_PER_CYCLE = parseInt(argVal("rag-per-cycle", "8"), 10);
 const FRESH = process.argv.includes("--fresh");
 const SKIP_WARMUP = process.argv.includes("--skip-warmup");
 
@@ -89,6 +95,8 @@ function resetOutFiles() {
   for (const name of files) {
     fs.writeFileSync(path.join(OUT_DIR, name), "", "utf8");
   }
+  fs.rmSync(path.join(OUT_DIR, "work"), { recursive: true, force: true });
+  fs.rmSync(path.join(OUT_DIR, "training_final.jsonl"), { force: true });
 }
 
 function readLanguageCounts() {
@@ -131,9 +139,63 @@ function readLanguageCounts() {
   return { counts, guardrailCounts, toolCallCounts };
 }
 
+let currentChild = null;
+let stopping = false;
+
+// Builds out/training_final.jsonl from everything generated so far (no LLM needed, incremental).
+function finalize(reason) {
+  if (path.resolve(OUT_DIR) !== path.resolve("./out")) {
+    console.log(`(final training file skipped: OUT_DIR=${OUT_DIR} is not ./out)`);
+    return;
+  }
+  console.log(`\nBuilding out/training_final.jsonl (${reason}) ...`);
+  const steps = [];
+  if (!fs.existsSync(path.join(OUT_DIR, "work", "tool_scenarios.jsonl"))) {
+    steps.push(["scripts/generate_tool_scenarios.mjs", "--per-language", "120"]);
+  }
+  steps.push(["scripts/export_app_format.mjs", "--incremental"]);
+  steps.push(["scripts/clean_and_report.mjs", "--quiet"]);
+  for (const args of steps) {
+    const result = spawnSync("node", args, { stdio: "inherit" });
+    if (result.status !== 0) {
+      console.warn(`  ! ${args[0]} failed (exit ${result.status}); final training file may be outdated`);
+      return;
+    }
+  }
+}
+
+async function runRagStep() {
+  if (RAG_PER_CYCLE < 1) return;
+  try {
+    await runNode(
+      ["scripts/generate_rag_grounded.mjs", "--count", String(RAG_PER_CYCLE), "--append", "--seed", String(Date.now())],
+      "RAG-grounded data"
+    );
+  } catch (error) {
+    if (stopping) throw error;
+    console.warn(`  ! RAG-grounded step failed; continuing. ${error.message}`);
+  }
+}
+
+async function onStop(signal) {
+  if (stopping) process.exit(130);
+  stopping = true;
+  console.log(`\n${signal} received - finishing the current step and building the final training file (Ctrl+C again to abort)...`);
+  if (currentChild && currentChild.exitCode === null && currentChild.signalCode === null) {
+    currentChild.kill("SIGTERM");
+    await new Promise((resolve) => {
+      currentChild.once("exit", resolve);
+      setTimeout(resolve, 5000);
+    });
+  }
+  finalize("stopped");
+  process.exit(130);
+}
+
 function runNode(args, label) {
   return new Promise((resolve, reject) => {
     const child = spawn("node", args, { stdio: "inherit" });
+    currentChild = child;
     const startedAt = Date.now();
     const heartbeatEveryMs = 15000;
     const heartbeat = setInterval(() => {
@@ -183,7 +245,7 @@ async function runGenerateWithRetry(guardrail, lang, count) {
       return;
     } catch (error) {
       lastError = error;
-      if (attempt >= GENERATE_RETRIES) break;
+      if (stopping || attempt >= GENERATE_RETRIES) break;
       const waitMs = GENERATE_RETRY_WAIT_MS * Math.pow(2, attempt - 1);
       console.warn(
         `  ! generate ${guardrail}/${lang} attempt ${attempt}/${GENERATE_RETRIES} failed; ` +
@@ -360,6 +422,8 @@ async function main() {
       state = readLanguageCounts();
       printProgress(`After warm-up ${guardrail}`, state, guardrails);
     }
+    await runRagStep();
+    finalize("after warm-up");
   }
 
   let cycle = 0;
@@ -384,6 +448,8 @@ async function main() {
 
     state = readLanguageCounts();
     printProgress(`After cycle ${cycle}`, state, guardrails);
+    await runRagStep();
+    finalize(`after cycle ${cycle}`);
 
     if (!ranAny) {
       throw new Error("No batches were run in a fill cycle; aborting to avoid infinite loop.");
@@ -392,12 +458,17 @@ async function main() {
 
   console.log("Campaign complete.");
   printProgress("Final", state, guardrails);
+  finalize("complete");
 }
 
 const isDirectRun = process.argv[1] && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
 if (isDirectRun) {
+  process.on("SIGINT", () => onStop("SIGINT"));
+  process.on("SIGTERM", () => onStop("SIGTERM"));
   main().catch((error) => {
+    if (stopping) return; // onStop builds the final file and exits
     console.error(error?.stack || String(error));
+    finalize("after error");
     process.exitCode = 1;
   });
 }

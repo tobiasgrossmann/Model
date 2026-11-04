@@ -25,8 +25,10 @@ const arg = (name, def) => {
 };
 const COUNT = Number(arg("count", 40));
 const SEED = Number(arg("seed", 1));
-const OUT = path.resolve(ROOT, arg("out", "out/rag_grounded.jsonl"));
+const OUT = path.resolve(ROOT, arg("out", "out/work/rag_grounded.jsonl"));
 const DRY_RUN = argv.includes("--dry-run");
+// --append keeps existing rows in OUT; accepted rows are always written to disk immediately.
+const APPEND = argv.includes("--append");
 const SERVER_URL = process.env.LLAMA_URL || "http://game.local:8080/v1/chat/completions";
 const LANG_NAME = { de: "Deutsch", fr: "Französisch", it: "Italienisch" };
 
@@ -103,6 +105,8 @@ if (DRY_RUN) {
   process.exit(0);
 }
 
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
+if (!APPEND) fs.writeFileSync(OUT, "");
 const rows = [];
 const stats = { questions: 0, badQuestion: 0, notRetrieved: 0, badAnswer: 0, accepted: 0 };
 const issueCounts = {};
@@ -134,16 +138,18 @@ for (const lang of LANGS) {
         continue;
       }
       seenQuestions.add(question);
-      rows.push(...expandEpisode(lang, [
+      const newRows = expandEpisode(lang, [
         { role: "user", content: question },
         { role: "assistant", content: answer },
       ], {
-        idPrefix: `RG_${lang}_${rows.length}`,
+        idPrefix: `RG_${lang}_${SEED}_${rows.length}`,
         scenario: "rag_grounded",
         source: "llm_rag",
         guardrail: "RAG",
         snippetsOverride: hits,
-      }));
+      });
+      rows.push(...newRows);
+      fs.appendFileSync(OUT, newRows.map((r) => JSON.stringify(r)).join("\n") + "\n");
       accepted++;
       stats.accepted++;
       process.stdout.write(`\r${lang} ${accepted}/${COUNT}`);
@@ -151,7 +157,6 @@ for (const lang of LANGS) {
       console.error(`\nrequest failed: ${err.message}`);
       if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(String(err.cause || err.message))) {
         console.error(`Server not reachable at ${SERVER_URL}. Set LLAMA_URL or start the server.`);
-        writeJsonl(OUT, rows);
         process.exit(1);
       }
     }
@@ -159,6 +164,5 @@ for (const lang of LANGS) {
   console.log();
 }
 
-writeJsonl(OUT, rows);
 console.log(`wrote ${rows.length} rows -> ${path.relative(ROOT, OUT)}`);
 console.log(stats, issueCounts);

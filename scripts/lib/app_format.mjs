@@ -159,8 +159,18 @@ export function savedPayload(tool, planId, durationDays, lang) {
   return JSON.stringify({ status: "saved", tool, plan_id: planId, duration_days: durationDays, language: lang });
 }
 
+// Malformed lines (e.g. a line cut off when a run was stopped) are skipped.
 export function parseJsonl(file) {
-  return fs.readFileSync(file, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const rows = [];
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      rows.push(JSON.parse(line));
+    } catch {
+      // skip
+    }
+  }
+  return rows;
 }
 
 export function writeJsonl(file, rows) {

@@ -9,6 +9,7 @@
 //
 // Usage: node scripts/export_app_format.mjs [--in out/training_ready.jsonl] [--out out/training_app_format.jsonl] [--no-rag]
 
+import fs from "node:fs";
 import path from "node:path";
 import { ROOT, parseJsonl, writeJsonl, toolBlock, healthPayload, appTools } from "./lib/app_format.mjs";
 import { expandEpisode } from "./lib/episodes.mjs";
@@ -19,8 +20,10 @@ const arg = (name, def) => {
   return i >= 0 ? argv[i + 1] : def;
 };
 const IN = path.resolve(ROOT, arg("in", "out/training_ready.jsonl"));
-const OUT = path.resolve(ROOT, arg("out", "out/training_app_format.jsonl"));
+const OUT = path.resolve(ROOT, arg("out", "out/work/training_app_format.jsonl"));
 const USE_RAG = !argv.includes("--no-rag");
+// --incremental: keep rows already converted in OUT and only convert new source rows.
+const INCREMENTAL = argv.includes("--incremental");
 
 const TOOL_NAMES = new Set(appTools().map((t) => t.function.name));
 const HEALTH_DEFAULTS = {
@@ -70,8 +73,16 @@ function convert(row) {
 }
 
 const out = [];
+const done = new Set();
+if (INCREMENTAL && fs.existsSync(OUT)) {
+  for (const row of parseJsonl(OUT)) {
+    out.push(row);
+    done.add(String(row.id).replace(/_\d+$/, ""));
+  }
+}
 let skipped = 0;
 for (const row of parseJsonl(IN)) {
+  if (done.has(row.id)) continue;
   const episode = convert(row);
   if (!episode) {
     skipped++;
