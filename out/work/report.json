@@ -1,27 +1,27 @@
 {
-  "input_rows": 2492,
-  "final_rows": 2431,
+  "input_rows": 2502,
+  "final_rows": 2441,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
     "answer_language_mismatch": 7,
     "duplicate_answer": 49
   },
   "by_source": {
-    "generator": 1704,
+    "generator": 1713,
     "template": 726,
-    "llm_rag": 1
+    "llm_rag": 2
   },
   "by_language": {
-    "fr": 809,
-    "it": 812,
-    "de": 810
+    "fr": 812,
+    "it": 815,
+    "de": 814
   },
   "share_multi_turn_pct": 33.5,
   "share_with_rag_snippets_pct": 33.3,
   "share_answers_citing_file_pct": 0.1,
-  "tool_call_rows": 663,
+  "tool_call_rows": 666,
   "tool_calls_by_name": {
-    "get_user_health_data": 403,
+    "get_user_health_data": 406,
     "save_training_plan": 117,
     "save_food_plan": 143
   },
@@ -101,9 +101,9 @@
       "no_tool_rows": 90
     },
     "G8": {
-      "rows": 97,
+      "rows": 100,
       "tool_calls": {},
-      "no_tool_rows": 97
+      "no_tool_rows": 100
     },
     "G15": {
       "rows": 173,
@@ -113,11 +113,11 @@
       "no_tool_rows": 87
     },
     "G7": {
-      "rows": 165,
+      "rows": 171,
       "tool_calls": {
-        "get_user_health_data": 81
+        "get_user_health_data": 84
       },
-      "no_tool_rows": 84
+      "no_tool_rows": 87
     },
     "G3": {
       "rows": 48,
@@ -245,9 +245,9 @@
       "no_tool_rows": 0
     },
     "rag_grounded": {
-      "rows": 1,
+      "rows": 2,
       "tool_calls": {},
-      "no_tool_rows": 1
+      "no_tool_rows": 2
     }
   },
   "unique_answer_ratio_by_guardrail": {
@@ -300,7 +300,7 @@
       "unique_answer_ratio": 100
     },
     "G8": {
-      "rows": 97,
+      "rows": 100,
       "unique_answer_ratio": 100
     },
     "G15": {
@@ -308,7 +308,7 @@
       "unique_answer_ratio": 100
     },
     "G7": {
-      "rows": 84,
+      "rows": 87,
       "unique_answer_ratio": 100
     },
     "G3": {
@@ -324,7 +324,7 @@
       "unique_answer_ratio": 74.2
     },
     "RAG": {
-      "rows": 1,
+      "rows": 2,
       "unique_answer_ratio": 100
     }
   },
