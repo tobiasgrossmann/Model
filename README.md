@@ -1,29 +1,38 @@
-# Generation Quick Doc
+# FitCoach training data generator
 
-## Main command
-```bash
-node run_generation_campaign.mjs --target 2000 --count 1 --fresh
-```
+Generates de/fr/it fine-tuning data for the on-device FitCoach model (guardrail conversations, RAG-grounded answers, tool calls) and the iOS app that runs it.
 
-## Training data (one command, one output file)
+Full documentation in German (pipeline, validation, report, rationale, references): [docs/generator.md](docs/generator.md).
+
+## Quick start
 ```bash
-node run_generation_campaign.mjs --target 2000
+node run_generation_campaign.mjs --target 2000          # resume / continue
+node run_generation_campaign.mjs --target 2000 --fresh  # start from scratch
 ```
 Stop it with Ctrl+C whenever you like. The file to fine-tune on is always **`out/finetune_data.jsonl`**: one `{"messages":[...]}` per line in the exact format the app uses at runtime (app system prompts, ```` ```tool ```` blocks, RAG snippets), cleaned and deduplicated.
 
-It is rebuilt automatically after the warm-up, after every fill cycle and when you press Ctrl+C (wait a few seconds until it prints "wrote N rows"). Everything else is intermediate data in `out/work/` (generator output `generated.jsonl`, `generator_validated.jsonl`, `flagged.jsonl`, `rejects.log`, `review.jsonl`, the numbered build steps, and `report.json` with the quality metrics).
+It is rebuilt after the warm-up, after every fill cycle and on Ctrl+C (wait until it prints "wrote N rows"). Everything else is intermediate data in `out/work/`; `out/work/report.json` has the quality metrics of the final mix.
 
-What the campaign mixes together:
+### Campaign options
+| Option | Meaning | Default |
+|---|---|---|
+| `--target N` | validated generator examples per language | 2000 |
+| `--fresh` | clear `out/work/` (except the document seed cache) and `out/finetune_data.jsonl` | off |
+| `--skip-warmup` | skip the pass over all guardrail x language combinations | off |
+| `--rag-every N` / `--rag-count M` | RAG-grounded step every N batches, M rows per language (`0` = off) | 10 / 1 |
+| `--tool-every N` / `--tool-count M` | LLM tool-episode step every N batches, M episodes per language (`0` = off) | 2 / 2 |
+| `--auto-repair`, `--auto-repair-apply` | prompt repair from failures (see below) | off |
+
+### What gets mixed
 - guardrail conversations from `generate.mjs` (converted to the app format),
-- RAG-grounded answers citing `[file.md]` (once at the start, then 1 per language every 10 batches; `--rag-every 0` = off),
-- templated tool-call scenarios (health data, save plan, save without plan, small talk), created once into `out/work/2_tool_scenarios.jsonl`,
-- LLM-written tool scenarios from `scripts/generate_tool_llm.mjs` into `out/work/4_tool_llm.jsonl` (once at the start, then 1 episode per language every 5 batches; `--tool-every 0` = off): varied requests and plan content (diets, allergies, equipment, time limits), plan text and `save_*_plan` call built from the same days, health questions answered from a random `get_user_health_data` result (only real values allowed), and "save without a plan" replies.
+- RAG-grounded answers citing `[file.md]` (`scripts/generate_rag_grounded.mjs`),
+- templated tool scenarios, created once into `out/work/2_tool_scenarios.jsonl` (`scripts/generate_tool_scenarios.mjs`),
+- LLM-written tool episodes into `out/work/4_tool_llm.jsonl` (`scripts/generate_tool_llm.mjs`).
 
-`--fresh` clears all generated data in `out/work/` (except the document seed cache) and `out/finetune_data.jsonl`.
+The individual steps can be run by hand (`scripts/export_app_format.mjs`, `scripts/clean_and_report.mjs`, ...), but that is not necessary.
 
-Fine-tuning notes (Unsloth): use the Qwen chat template and `train_on_responses_only` (`instruction_part="<|im_start|>user\n"`, `response_part="<|im_start|>assistant\n"`); split off a validation set with `dataset.train_test_split(test_size=0.05)`.
-
-The individual steps can still be run by hand (`scripts/export_app_format.mjs`, `scripts/generate_rag_grounded.mjs`, `scripts/generate_tool_scenarios.mjs`, `scripts/clean_and_report.mjs`), but that is not necessary.
+### Fine-tuning notes (Unsloth)
+Use the Qwen chat template and `train_on_responses_only` (`instruction_part="<|im_start|>user\n"`, `response_part="<|im_start|>assistant\n"`). Split off the validation set by conversation (id prefix), not by row, to avoid leakage.
 
 ### Tool-call format
 The app offers three tools: `get_user_health_data`, `save_food_plan`, `save_training_plan`. The model answers with exactly one fenced block:
@@ -54,12 +63,11 @@ node repair_prompts.mjs --prompt generation.md --limit 8 --apply
 
 The repair command reads recent validation failures from `state/prompt_store/`, asks the local LLM for a prompt revision, stores the candidate on disk, and only promotes it after the full test suite passes when `--apply` is used.
 
-## What this command actually does
-- Runs `generate.mjs` for each guardrail/language batch.
+## What the campaign does
+- Runs `generate.mjs` for each guardrail/language batch (one example per call).
 - Validation happens inline inside `generate.mjs` using `src/validation/index.mjs`.
-- Uses `out/work/generated.jsonl` as the progress source.
-- `--fresh` clears `out/work/generated.jsonl`, `out/work/generator_validated.jsonl`, `out/work/flagged.jsonl`, `out/work/rejects.log` first.
-- Includes a warm-up pass over all `guardrail x language (de/fr/it)` combinations unless `--skip-warmup` is set.
+- Progress is counted from `out/work/generated.jsonl`.
+- Runs a warm-up over all `guardrail x language (de/fr/it)` combinations unless `--skip-warmup` is set.
 
 ## How prompts are built in `generate.mjs`
 Each batch prompt is assembled from:
@@ -75,9 +83,9 @@ Output examples are then normalized and enriched with:
 - `tool_policy`, `trigger`, `personalization_needed`, `response_policy`
 
 ## Important behavior to know
-- `generate.mjs --count` is capped at **3** examples per call (hard cap in code).
-- Campaign progress increases when examples pass inline validation and are written to `generated.jsonl`.
-- If many examples are flagged, campaign can run long with slow progress.
+- `generate.mjs` produces one example per call (`MAX_EXAMPLES_PER_RUN = 1`); the campaign calls it repeatedly.
+- Campaign progress increases only when examples pass inline validation. If many are flagged, progress is slow.
+- `out/work/diversity_report.json` only covers the generator rows; use `out/work/report.json` for the final mix.
 - Exit code `130` usually means interrupted run (Ctrl+C / SIGINT), not necessarily a script bug.
 
 ## Quick trust check (recommended)

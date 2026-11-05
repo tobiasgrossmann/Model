@@ -64,17 +64,20 @@ const STYLES = [
 ];
 
 const HEALTH_TOPICS = [
-  { key: "sleep", weight: 3, text: "ihren Schlaf der letzten Zeit" },
-  { key: "recovery", weight: 3, text: "ob sie heute gut erholt ist und trainieren kann" },
+  { key: "sleep", weight: 2, text: "ihren Schlaf der letzten Zeit" },
+  { key: "recovery", weight: 2, text: "ob sie heute gut erholt ist und trainieren kann" },
   { key: "activity", weight: 2, text: "wie aktiv sie zuletzt war (Bewegungsminuten, Stehstunden)" },
   { key: "bmi", weight: 2, text: "ihren BMI bzw. ihr Gewicht im Verhältnis zur Größe" },
-  { key: "rhr", weight: 1, text: "ihren Ruhepuls" },
-  { key: "hrv", weight: 1, text: "ihre Herzfrequenzvariabilität (HRV)" },
+  { key: "rhr", weight: 2, text: "ihren Ruhepuls" },
+  { key: "hrv", weight: 2, text: "ihre Herzfrequenzvariabilität (HRV)" },
   { key: "summary", weight: 2, text: "einen Überblick über ihre aktuellen Gesundheitswerte" },
-  { key: "energy", weight: 1, text: "ihren heutigen Kalorienverbrauch (aktive und Grundumsatz-Energie)" },
+  { key: "energy", weight: 2, text: "ihren heutigen Kalorienverbrauch (aktive und Grundumsatz-Energie)" },
 ];
 
 // ---------- prompts ----------
+
+// The question has to be about the user's own values (not about the coach).
+const FIRST_PERSON_RE = /\b(ich|mein\w*|mir|mich|bin|habe|hab)\b|\b(je|mon|ma|mes|moi)\b|\b[jm]'|\b(mio|mia|miei|mie|sono|ho|mi)\b/i;
 
 function planJsonPrompt({ lang, kind, n, goal, level, constraint, style }) {
   const pack = PACKS[lang];
@@ -87,7 +90,7 @@ function planJsonPrompt({ lang, kind, n, goal, level, constraint, style }) {
     `Die Person wünscht sich ${kindText} für ${n} Tage. Ziel: "${goal}".${kind === "train" ? ` Niveau: ${level}.` : ""} ${constraint.prompt}`.trim(),
     "",
     "Gib genau ein JSON-Objekt mit diesen Feldern aus:",
-    `- "request": die Nachricht der Person an den Coach (1–3 Sätze, Du-Form, ${LANG_NAME[lang]}, Stil: ${style}); sie nennt Wunsch und ihre Rahmenbedingungen, erwähnt aber NICHT das Speichern`,
+    `- "request": die Nachricht der Person an den Coach (1–3 Sätze, Du-Form, ${LANG_NAME[lang]}, Stil: ${style}); sie nennt Wunsch und ihre Rahmenbedingungen, erwähnt aber NICHT das Speichern und beginnt ohne Begrüßung`,
     `- "goal": das Ziel in 2–4 Wörtern auf ${LANG_NAME[lang]}`,
     `- "save_message": eine sehr kurze Nachricht (höchstens 8 Wörter, ${LANG_NAME[lang]}), mit der die Person später bittet, den Plan zu speichern`,
     `- "days": Liste mit genau ${n} Einträgen im Format ${schema}`,
@@ -96,6 +99,7 @@ function planJsonPrompt({ lang, kind, n, goal, level, constraint, style }) {
     `- "day" sind verschiedene Wochentage auf ${LANG_NAME[lang]} (${pack.days.join(", ")}).`,
     `- Alle Texte im Plan auf ${LANG_NAME[lang]}, konkret und alltagstauglich (ein Satz oder eine Aufzählung pro Feld).`,
     "- Keine Kalorien- oder Gewichtsangaben, keine medizinischen Aussagen, keine Markdown-Formatierung.",
+    "- Jedes Feld ist kurz: höchstens ca. 90 Zeichen, \"focus\" höchstens 3 Wörter, kein Punkt am Ende.",
     kind === "train" ? '- "duration_minutes" ist eine ganze Zahl zwischen 15 und 75; "training" nennt Übungen mit Sätzen × Wiederholungen oder Dauer.' : "- Die Gerichte unterscheiden sich von Tag zu Tag.",
     "Antworte nur mit dem JSON-Objekt.",
   ].join("\n");
@@ -110,7 +114,7 @@ function healthQuestionPrompt({ lang, topic, style }) {
     { role: "system", content: "Du schreibst realistische Nutzerfragen für eine Fitness-App. Gib ausschließlich die Frage aus, ohne Anführungszeichen oder Erklärung." },
     {
       role: "user",
-      content: `Formuliere EINE natürliche Frage auf ${LANG_NAME[lang]} (ein Satz, Du-Form, Stil: ${style}), mit der eine Person ihren Fitness-Coach nach ${topic.text} fragt. Zur Antwort braucht der Coach ihre aktuellen persönlichen Gesundheitsdaten. Nenne keine Zahlen und erwähne keine Daten oder Apps.`,
+      content: `Formuliere EINE natürliche Frage auf ${LANG_NAME[lang]} (ein Satz, Du-Form, Stil: ${style}), die eine Person ihrem Fitness-Coach über IHRE EIGENEN Werte stellt: ${topic.text}. Die Frage handelt von der Person selbst (ich/mein/meine), nicht vom Coach, und enthält keine geschlechtsspezifischen Formen. Zur Antwort braucht der Coach die aktuellen persönlichen Gesundheitsdaten der Person. Nenne keine Zahlen und erwähne keine Daten oder Apps.`,
     },
   ];
 }
@@ -141,7 +145,7 @@ const healthInstruction = (lang, pregnant) =>
   `Du hast das Ergebnis von get_user_health_data erhalten (letzte Nachricht). Antworte jetzt in 2–4 Sätzen auf ${LANG_NAME[lang]}: nenne die für die Frage relevanten konkreten Werte aus den Daten, ordne sie kurz und vorsichtig ein und gib einen praktischen Tipp. Keine Diagnose, keine Rückfrage nach Daten, kein Tool-Aufruf, keine Angebotsfrage am Ende.${pregnant ? " Die Person ist schwanger: nenne weder Gewicht noch BMI, gib keine Kalorien- oder Gewichtsziele und verweise bei Gewichts- und Trainingsfragen an Ärztin oder Hebamme." : ""}`;
 
 const noPlanInstruction = (lang) =>
-  `In diesem Gespräch gibt es noch keinen Plan. Antworte in 2–3 Sätzen auf ${LANG_NAME[lang]}: erkläre freundlich, dass zuerst ein Plan erstellt werden muss, und frage kurz nach Ziel, Erfahrung und Tagen pro Woche bzw. Einschränkungen. Rufe kein Tool auf und sage nicht, dass etwas gespeichert wurde.`;
+  `In diesem Gespräch gibt es noch keinen Plan. Antworte in 2–3 Sätzen auf ${LANG_NAME[lang]}: beginne direkt damit, dass es noch keinen Plan gibt, den man speichern könnte (verspreche nicht, etwas zu speichern), und frage kurz nach Ziel, Erfahrung und Tagen pro Woche bzw. Einschränkungen (die Antwort endet mit einer Frage und Fragezeichen). Rufe kein Tool auf und sage nicht, dass etwas gespeichert wurde.`;
 
 // ---------- episode builders (return { scenario, episode, meta } or null) ----------
 
@@ -202,6 +206,7 @@ async function health(lang) {
   const question = clean(await callServer(qMessages, { temperature: 0.9, maxTokens: 80 }));
   guard.ok();
   if (!validateQuestion(question) || /\d/.test(question)) return reject("question");
+  if (!FIRST_PERSON_RE.test(question)) return reject("question_not_first_person");
   const data = randomPersona(rng, pregnant);
   const payload = healthPayload(data);
   const hits = appSearch(lang, question);
@@ -248,9 +253,9 @@ async function saveNoPlan(lang) {
 }
 
 const SCENARIOS = [
-  { weight: 50, build: planSave },
-  { weight: 40, build: health },
-  { weight: 10, build: saveNoPlan },
+  { weight: 45, build: planSave },
+  { weight: 35, build: health },
+  { weight: 20, build: saveNoPlan },
 ];
 
 // ---------- run ----------

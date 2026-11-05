@@ -13,7 +13,7 @@
 // Notes:
 // - Runs this sequence per batch: generate.mjs (+ inline validation)
 // - Right at the start and then every 10 batches (--rag-every, 0 = off) it also generates RAG-grounded answers
-// - Right at the start and then every 5 batches (--tool-every, 0 = off) it also generates LLM-written tool scenarios
+// - Right at the start and then every 2 batches (--tool-every, 0 = off) it also generates LLM-written tool scenarios
 // - Reads progress directly from generated.jsonl (already inline-validated)
 // - Performs one mandatory warm-up pass across all guardrail x language pairs
 // - Enforces minimum guardrail/language coverage before the campaign is considered complete
@@ -50,8 +50,8 @@ const AUTO_REPAIR_APPLY = process.argv.includes("--auto-repair-apply");
 const AUTO_REPAIR_LIMIT = parseInt(argVal("auto-repair-limit", "8"), 10);
 const RAG_EVERY_BATCHES = parseInt(argVal("rag-every", "10"), 10); // 0 = no RAG-grounded data
 const RAG_PER_LANG = parseInt(argVal("rag-count", "1"), 10); // rows per language per RAG step
-const TOOL_EVERY_BATCHES = parseInt(argVal("tool-every", "5"), 10); // 0 = no LLM tool scenarios
-const TOOL_PER_LANG = parseInt(argVal("tool-count", "1"), 10); // episodes per language per tool step
+const TOOL_EVERY_BATCHES = parseInt(argVal("tool-every", "2"), 10); // 0 = no LLM tool scenarios
+const TOOL_PER_LANG = parseInt(argVal("tool-count", "2"), 10); // episodes per language per tool step
 const FRESH = process.argv.includes("--fresh");
 const SKIP_WARMUP = process.argv.includes("--skip-warmup");
 

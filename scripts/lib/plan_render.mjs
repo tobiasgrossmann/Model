@@ -8,7 +8,8 @@ export function renderPlan(rng, pack, kind, days, goalText, loseGoal) {
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
   const L = pack.dayLabels;
   const n = days.length;
-  const intro = fill(pick(kind === "train" ? pack.planIntroTrain : pack.planIntroFood), { n, goal: goalText });
+  const intro = fill(pick(kind === "train" ? pack.planIntroTrain : pack.planIntroFood), { n, goal: goalText })
+    .replace(/\b1-Tage-/, "1-Tages-").replace(/\b1 Tage\b/, "1 Tag").replace(/\b1 jours\b/, "1 jour").replace(/\b1 giorni\b/, "1 giorno");
   const styleA = rng() < 0.5;
   const lines = days.map((d) => {
     if (kind === "food") {

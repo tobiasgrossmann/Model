@@ -71,7 +71,7 @@ export function extractJson(text) {
 
 const PLAN_FIELDS = {
   food: { day: [3, 20], breakfast: [3, 140], lunch: [3, 140], dinner: [3, 140] },
-  train: { day: [3, 20], title: [3, 60], frequency: [3, 40], training: [10, 220], focus: [3, 40], notes: [3, 140] },
+  train: { day: [3, 20], title: [3, 60], frequency: [3, 40], training: [10, 220], focus: [3, 60], notes: [3, 140] },
 };
 
 // pack: language pack (needs pack.days). Returns { ok, issues, days } with days normalised and sorted by weekday.
@@ -93,7 +93,7 @@ export function validatePlanDays(kind, rawDays, { pack, count, constraint = null
       if (field === "day") continue;
       const value = raw[field];
       if (typeof value !== "string") return { ok: false, issues: [`field_not_string:${field}`], days: [] };
-      const text = value.replace(/\s+/g, " ").trim();
+      const text = value.replace(/\s+/g, " ").trim().replace(/[.;,]+$/, "");
       if (text.length < min || text.length > max || text.toLowerCase() === "string") return { ok: false, issues: [`field_length:${field}`], days: [] };
       if (/```|[{}]/.test(text)) return { ok: false, issues: ["field_markup"], days: [] };
       if (CALORIE_RE.test(text)) issues.push("calories_in_plan");

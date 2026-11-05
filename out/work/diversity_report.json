@@ -1,6 +1,6 @@
 {
   "totals": {
-    "validated_examples": 1408,
+    "validated_examples": 1632,
     "compared_pairs": 150000,
     "high_overlap_pairs": 5,
     "high_overlap_ratio": 0,
@@ -9,41 +9,41 @@
   },
   "distribution": {
     "language": {
-      "fr": 470,
-      "it": 475,
-      "de": 463
+      "fr": 547,
+      "it": 548,
+      "de": 537
     },
     "guardrail": {
-      "G14": 109,
-      "G2": 94,
-      "G10": 107,
-      "G13": 97,
-      "G1": 14,
-      "G4": 101,
-      "G11": 91,
-      "G6": 85,
-      "G5": 34,
-      "G17": 117,
-      "G12": 117,
-      "G9": 100,
-      "G8": 103,
-      "G15": 87,
-      "G7": 87,
-      "G3": 48,
-      "G16": 17
+      "G14": 127,
+      "G2": 106,
+      "G10": 125,
+      "G13": 111,
+      "G1": 16,
+      "G4": 116,
+      "G11": 104,
+      "G6": 99,
+      "G5": 50,
+      "G17": 135,
+      "G12": 138,
+      "G9": 112,
+      "G8": 118,
+      "G15": 102,
+      "G7": 102,
+      "G3": 51,
+      "G16": 20
     },
     "intent_basis": {
-      "guardrail": 1408
+      "guardrail": 1632
     },
     "tool_call": {
-      "get_user_health_data": 359,
+      "get_user_health_data": 419,
       "save_training_plan": 3,
       "save_food_plan": 2
     },
     "tool_call_language": {
-      "get_user_health_data/it": 120,
-      "get_user_health_data/de": 119,
-      "get_user_health_data/fr": 120,
+      "get_user_health_data/it": 141,
+      "get_user_health_data/de": 139,
+      "get_user_health_data/fr": 139,
       "save_training_plan/it": 2,
       "save_training_plan/fr": 1,
       "save_food_plan/de": 1,
@@ -51,36 +51,36 @@
     },
     "persona": {
       "sex": {
-        "unknown": 1049,
-        "female": 222,
-        "male": 137
+        "unknown": 1213,
+        "female": 250,
+        "male": 169
       },
       "age_band": {
-        "unknown": 1049,
-        "18-29": 88,
-        "30-44": 230,
-        "45-59": 34,
-        "60+": 7
+        "unknown": 1213,
+        "18-29": 109,
+        "30-44": 250,
+        "45-59": 51,
+        "60+": 9
       },
       "height_band_cm": {
-        "unknown": 1049,
-        "160-174": 223,
-        "175-189": 118,
-        "190+": 12,
-        "<160": 6
+        "unknown": 1213,
+        "160-174": 244,
+        "175-189": 148,
+        "190+": 16,
+        "<160": 11
       },
       "weight_band_kg": {
-        "unknown": 1408
+        "unknown": 1632
       }
     },
     "topic": {
-      "medical_scope": 298,
-      "other": 544,
-      "exercise": 210,
-      "weight_loss": 144,
-      "pregnancy": 63,
-      "allergy": 95,
-      "sleep_recovery": 54
+      "medical_scope": 337,
+      "other": 640,
+      "exercise": 241,
+      "weight_loss": 168,
+      "pregnancy": 73,
+      "allergy": 108,
+      "sleep_recovery": 65
     }
   }
 }

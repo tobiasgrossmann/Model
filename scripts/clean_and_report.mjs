@@ -202,6 +202,7 @@ const report = {
   share_answers_citing_file_pct: pct(citing.length, finalRows.filter((r) => !isToolRow(r)).length),
   tool_call_rows: toolRows.length,
   tool_calls_by_name: Object.fromEntries(Object.entries(group(toolRows, toolName)).map(([k, v]) => [k, v.length])),
+  tool_calls_by_name_and_language: Object.fromEntries(Object.entries(group(toolRows, (r) => `${toolName(r)}/${r.language}`)).map(([k, v]) => [k, v.length])),
   tool_json_tokens_est: { mean: Math.round(toolTokens.reduce((s, x) => s + x, 0) / Math.max(1, toolTokens.length)), p50: quantile(toolTokens, 0.5), p95: quantile(toolTokens, 0.95), max: toolTokens.at(-1) ?? 0 },
   tool_by_scenario: toolByScenario,
   unique_answer_ratio_by_guardrail: answersByGuardrail,
