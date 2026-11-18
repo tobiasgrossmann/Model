@@ -1,12 +1,56 @@
 import SwiftUI
 
-struct AboutView: View {
+struct SettingsView: View {
+    @EnvironmentObject private var lang: LanguageSettings
     @State private var snapshot: UserHealthData?
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Company") {
+                Section {
+                    Picker(lang.t(.settingsLanguagePicker), selection: $lang.language) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(language.nativeName).tag(language)
+                        }
+                    }
+                } header: {
+                    Text(lang.t(.settingsLanguageSection))
+                } footer: {
+                    Text(lang.t(.settingsLanguageFooter))
+                }
+
+                Section(lang.t(.settingsHealthSection)) {
+                    if let snapshot {
+                        LabeledContent(lang.t(.healthAge), value: "\(snapshot.age)")
+                        LabeledContent(lang.t(.healthWeight), value: String(format: "%.1f kg", snapshot.weight_kg))
+                        LabeledContent(lang.t(.healthHeight), value: String(format: "%.0f cm", snapshot.height_cm))
+                        LabeledContent(lang.t(.healthSleep), value: String(format: "%.1f h", snapshot.sleep_duration_hours))
+                        LabeledContent(lang.t(.healthHRV), value: "\(snapshot.hrv_ms) ms")
+                        LabeledContent(lang.t(.healthRestingHR), value: "\(snapshot.resting_heart_rate_bpm) bpm")
+                    } else {
+                        Text(lang.t(.healthEmpty))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Button(lang.t(.healthRefresh)) {
+                        Task {
+                            snapshot = await HealthDataService.shared.get_user_health_data()
+                        }
+                    }
+                }
+
+                Section(lang.t(.settingsModelSection)) {
+                    Text(lang.t(.modelRuntime))
+                    Text(lang.t(.modelPrivacy))
+                        .foregroundStyle(.secondary)
+                    DisclosureGroup(lang.t(.technicalDetails)) {
+                        Text("Context: 4096 tokens")
+                        Text("Tools: get_user_health_data(), save_food_plan(), save_training_plan()")
+                    }
+                    .font(.footnote)
+                }
+
+                Section(lang.t(.settingsAboutSection)) {
                     HStack(spacing: 12) {
                         Image(systemName: "bolt.heart.fill")
                             .font(.largeTitle)
@@ -14,44 +58,18 @@ struct AboutView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("HEICO Fitness AI")
                                 .font(.headline)
-                            Text("Local-first personal AI fitness coach for iPhone.")
+                            Text(lang.t(.companyTagline))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                }
-
-                Section("About Us") {
-                    Text("We build privacy-focused coaching experiences that combine local model inference, retrieval-augmented guidance, and Apple Health data. The assistant supports evidence-aware training, nutrition, recovery, and stress coaching.")
-                }
-
-                Section("Model") {
-                    Text("Primary runtime: on-device GGUF inference (llama.cpp, CPU)")
-                    Text("Context size: 4096 tokens")
-                    Text("Tools: get_user_health_data(), save_food_plan(), save_training_plan()")
-                }
-
-                Section("Health Data Snapshot") {
-                    if let snapshot {
-                        Text("Age: \(snapshot.age)")
-                        Text("Weight: \(String(format: "%.1f", snapshot.weight_kg)) kg")
-                        Text("Height: \(String(format: "%.1f", snapshot.height_cm)) cm")
-                        Text("Sleep: \(String(format: "%.1f", snapshot.sleep_duration_hours)) h")
-                        Text("HRV: \(snapshot.hrv_ms) ms")
-                        Text("Resting HR: \(snapshot.resting_heart_rate_bpm) bpm")
-                    } else {
-                        Text("Tap refresh to load HealthKit metrics.")
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Button("Refresh Health Data") {
-                        Task {
-                            snapshot = await HealthDataService.shared.get_user_health_data()
-                        }
-                    }
+                    Text(lang.t(.aboutText))
+                    Text(lang.t(.medicalDisclaimer))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("About")
+            .navigationTitle(lang.t(.settingsTitle))
         }
     }
 }

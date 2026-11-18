@@ -12,6 +12,8 @@ mkdir -p "$OUT"
 swiftc -O -DUSE_LLAMA_CPP -swift-version 5 \
   -F "$FW" -framework llama -Xlinker -rpath -Xlinker "$FW" \
   "$APP/Models/ChatModels.swift" \
+  "$APP/Services/Localization.swift" \
+  "$APP/Services/CoachPromptProvider.swift" \
   "$APP/Services/ModelEngine.swift" \
   "$APP/Services/GGUFToolProtocol.swift" \
   "$APP/Services/LocalGGUFModelEngine.swift" \

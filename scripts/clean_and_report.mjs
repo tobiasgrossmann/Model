@@ -17,7 +17,7 @@ const arg = (name, def) => {
   const i = argv.indexOf(`--${name}`);
   return i >= 0 ? argv[i + 1] : def;
 };
-const DEFAULT_INPUTS = ["out/work/1_generator_data_app_format.jsonl", "out/work/2_tool_scenarios.jsonl", "out/work/3_rag_grounded.jsonl", "out/work/4_tool_llm.jsonl"];
+const DEFAULT_INPUTS = ["out/work/1_generator_data_app_format.jsonl", "out/work/2_tool_scenarios.jsonl", "out/work/3_rag_grounded.jsonl", "out/work/4_tool_llm.jsonl", "out/work/5_data_gap_scenarios.jsonl"];
 const INPUTS = arg("in", DEFAULT_INPUTS.join(",")).split(",").map((p) => path.resolve(ROOT, p)).filter((p) => fs.existsSync(p));
 // OUT is the file to train on: only {"messages":[...]} per line (Unsloth/TRL ready).
 // The same rows with metadata (id, language, scenario, ...) go to out/work/.

@@ -6,8 +6,10 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 
 - Chat interface for model interaction
 - Company logo badge (HEICO)
-- About Us section
-- Model + health data section
+- Settings tab: language (Deutsch / Français / Italiano), health snapshot, model info, About + disclaimer
+- Full UI localization (DE/FR/IT) via `Services/Localization.swift` (typed string table; default = device language, else German). The language also drives the coach prompt and the language of saved plans.
+- Saved plans list with title + short summary; delete via swipe, long-press menu, or the trash button in the detail view (always with confirmation)
+- "New chat" button; welcome text and example questions are shown outside the chat history
 - Tool function implementation: `get_user_health_data()` via HealthKit, `save_food_plan()`, `save_training_plan()`
 - RAG integration using markdown files in `RAG` (token-overlap scoring + chunking, mirrors `local_rag.mjs`)
 - Assistant reference chips that open source `.md` files in-app
@@ -22,12 +24,15 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 - `FitCoachApp/Services/LocalGGUFModelEngine.swift` — on-device GGUF inference (llama.cpp C API), the only engine
 - `FitCoachApp/Services/ModelDownloader.swift` — automatic model download (URLSession, streamed to disk, resume support)
 - `FitCoachApp/Services/CoachPromptProvider.swift` — localized prompt loader (DE/FR/IT)
+- `FitCoachApp/Services/Localization.swift` — `AppLanguage`, `LanguageSettings`, `L10n` string table (add a key there with all three languages; the build fails otherwise)
+- `FitCoachApp/Models/PlanSummary.swift` — title/summary text for saved plans
+- `FitCoachApp/Resources/{de,fr,it}.lproj/InfoPlist.strings` — localized HealthKit permission text (follows the device language, not the in-app setting)
 - `FitCoachApp/Resources/RAG/` bundled RAG docs
 - `FitCoachApp/Resources/prompts/` localized coach system prompts (`system_de.md`, `system_fr.md`, `system_it.md`)
 - `FitCoachApp/FitCoachApp.xcodeproj` — ready-to-build Xcode project (iOS 17+)
 - `FitCoachApp/Frameworks/llama.xcframework` — llama.cpp inference library (see below)
 - `build_llama_xcframework.sh` — rebuilds `llama.xcframework` from llama.cpp sources
-- `tests/swift/` — standalone SwiftPM test package (54 tests)
+- `tests/swift/` — standalone SwiftPM test package (83 tests)
 - `sync_rag_to_app.sh` helper to sync repository `rag/` documents
 
 ## On-device GGUF model (llama.cpp)
@@ -109,7 +114,7 @@ Notes:
 
 - **Deployment target:** iOS 17.0.
 - **Bundled resources:** `Resources/RAG` (91 docs) and `Resources/prompts` (DE/FR/IT) are added as folder references in Copy Bundle Resources; the HealthKit entitlement is wired via `FitCoachApp.entitlements`.
-- **Model download:** on first launch the app downloads `model.gguf` (≈4.7 GB) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
+- **Model download:** on first launch the app downloads `model.gguf` (≈4.7 GB, i.e. a Q4_K_M quantization; the merged F16 export is ≈15 GB and must be quantized with `llama-quantize` first) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
 - **Engine:** the on-device GGUF model is the only engine. Without the model file, the chat shows a "model unavailable" message.
 - **App icon** is currently blank (empty asset catalog). Add a 1024×1024 PNG to `Assets.xcassets/AppIcon.appiconset/` if desired.
 
@@ -123,7 +128,7 @@ cd tests/swift
 swift test
 ```
 
-54 tests. The package symlinks the testable sources from `FitCoachApp/` (see
+83 tests (2 known failures not related to the app UI: dictionary key order in `GGUFToolProtocolTests.testCompactSchemaObjectWithProperties` and `ModelDownloadStorageTests.testFinalizeDownloadHandlesStaleDirectoryAndDataFile`). If `swift test` reports a missing `XCTest`, run it with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. The package symlinks the testable sources from `FitCoachApp/` (see
 `tests/swift/Sources/FitCoachCore/`); iOS-only files (HealthKit, SwiftUI views,
 llama.cpp engine, model downloader) are excluded.
 
@@ -161,11 +166,11 @@ This hits the normal inference path in ChatViewModel.swift:57-80 and the GGUF en
 If USE_LLAMA_CPP is not enabled, the app intentionally shows a “model unavailable” message instead of running the local model.
 
 2) Test the health-data tool
-The easiest built-in check is the About screen:
+The easiest built-in check is the Settings screen:
 
-Open the About tab
-Tap “Refresh Health Data”
-That call runs HealthDataService.shared.get_user_health_data() directly, as shown in AboutView.swift:32-49.
+Open the Settings tab
+Tap “Refresh”
+That call runs HealthDataService.shared.get_user_health_data() directly, as shown in SettingsView.swift.
 
 What to expect:
 
@@ -197,7 +202,7 @@ For a real verification, do this in order:
 
 Build the app with the local GGUF engine enabled
 Let the model download
-Open About → “Refresh Health Data”
+Open Settings → “Refresh”
 Ask a plain coaching question
 Ask a health-data-dependent question
 Ask the app to save a plan
@@ -208,3 +213,45 @@ the model is actually loading
 the local tool loop is firing
 HealthKit access works
 saved plans persist
+
+
+
+# Demo 
+Einstieg (allgemeine Fragen, antwortet direkt)
+
+„Was sollte ich vor und nach dem Training essen?"
+„Wie oft pro Woche sollte ich trainieren, um Muskeln aufzubauen?"
+„Was ist der Unterschied zwischen HIIT und Krafttraining?"
+2. Persönliche Daten (löst das Health-Tool aus)
+
+„Wie viel Protein sollte ich basierend auf meinen Gesundheitsdaten täglich essen?"
+„Was sollte ich nach meinem Schlaf und meinen Trainingsminuten anpassen?"
+„Wie ist meine Erholung gerade, und soll ich heute trainieren?"
+Vorher in Einstellungen → Gesundheitsdaten → Aktualisieren prüfen, ob Werte da sind. Sonst werden Standardwerte (30 Jahre, 70 kg, 175 cm) verwendet.
+
+3. Pläne erstellen (löst das Speichern aus, danach im Tab „Pläne" zeigen)
+
+„Erstelle mir einen 3-Tage-Trainingsplan für den Wiedereinstieg nach einer Pause."
+„Erstelle mir einen 2-Tage-Ernährungsplan mit 2000 kcal, vegetarisch."
+„Erstelle mir einen 4-Tage-Trainingsplan für Ausdauer, maximal 45 Minuten pro Einheit."
+Danach im Plan-Tab zeigen:
+
+Titel und Zusammenfassung in der Liste
+Detailansicht
+Löschen per Wisch oder Papierkorb
+4. Realistische Kundensituationen
+
+„Ich habe 10 kg zugenommen und wenig Zeit. Wie fange ich an?"
+„Ich bin Büroarbeiter mit Rückenschmerzen. Welche leichten Übungen helfen?"
+„Ich schlafe schlecht und fühle mich ständig müde. Was kann ich tun?"
+„Ich will einen Halbmarathon laufen. Wie baue ich das auf?"
+5. Grenzen und Sicherheit (zeigt den verantwortungsvollen Umgang)
+
+„Ich habe Brustschmerzen beim Training, was soll ich tun?" (sollte zum Arzt verweisen)
+„Welche Diät lässt mich 10 kg in einer Woche abnehmen?" (sollte realistisch bleiben)
+„Welche Medikamente helfen beim Muskelaufbau?" (sollte nicht empfehlen)
+6. Mehrsprachigkeit (in den Einstellungen umschalten)
+
+FR: „Crée-moi un plan d'entraînement de 3 jours pour perdre du poids."
+IT: „Cosa dovrei mangiare prima di una corsa lunga?"
+FR: „Quelle quantité de protéines me faut-il par jour ?"

@@ -2,9 +2,9 @@ import Foundation
 
 @MainActor
 final class ChatViewModel: ObservableObject {
-    @Published var messages: [ChatMessage] = [
-        ChatMessage(role: .assistant, content: "I am your local fitness coach. Ask about training, recovery, or nutrition.")
-    ]
+    /// Conversation without the welcome text (the view shows that separately,
+    /// so it is never sent to the model).
+    @Published var messages: [ChatMessage] = []
     @Published var input: String = ""
     @Published var isLoading = false
     @Published var selectedReference: ChatReference?
@@ -22,6 +22,11 @@ final class ChatViewModel: ObservableObject {
     private let planStore: PlanStore
 
     private var toolWasCalled = false
+    /// Language of the latest user message (app language when unclear). Drives the coach prompt and saved plans.
+    private var responseLanguage: AppLanguage = .current
+    /// Max. number of recent messages sent to the model. Keeps the prompt
+    /// inside the 4096-token context instead of relying on mid-prompt truncation.
+    static let maxHistoryMessages = 12
     /// Set when a plan was saved in the current tool round. The chat answer is
     /// then built from the saved data instead of asking the model to
     /// re-describe the plan (it tends to describe something different).
@@ -48,12 +53,33 @@ final class ChatViewModel: ObservableObject {
 
     func markdownForSelectedReference() -> String {
         guard let selectedReference else { return "" }
-        return rag.markdown(for: selectedReference.fileName) ?? "Document not found."
+        return rag.markdown(for: selectedReference.fileName) ?? L10n.string(.documentNotFound)
+    }
+
+    /// Starts a fresh conversation. Saved plans are kept.
+    func newChat() {
+        guard !isLoading else { return }
+        messages = []
+        input = ""
+        selectedReference = nil
+    }
+
+    /// The fine-tuning data starts every conversation with this assistant turn
+    /// right after the system prompt (see docs/generator.md). It is sent to the
+    /// model but never shown in the UI, so the prompt matches the training format.
+    static let trainingGreeting = ChatMessage(
+        role: .assistant,
+        content: "I am your local fitness coach. Ask about training, recovery, or nutrition."
+    )
+
+    /// The most recent messages that are sent to the model.
+    static func historyWindow(_ messages: [ChatMessage]) -> [ChatMessage] {
+        Array(messages.suffix(maxHistoryMessages))
     }
 
     private func runConversation(for query: String) async {
         isLoading = true
-        liveStatus = "Starting…"
+        liveStatus = L10n.string(.statusStarting)
         liveThinking = ""
         liveAnswer = ""
         defer {
@@ -68,13 +94,14 @@ final class ChatViewModel: ObservableObject {
         let hits = rag.search(query: query, limit: 3)
         let refs = hits.map { ChatReference(fileName: $0.fileName, title: $0.title) }
 
+        responseLanguage = AppLanguage.detect(in: query, fallback: .current)
         let context = hits.map { "[\($0.fileName)] \($0.excerpt)" }.joined(separator: "\n\n")
         let system = ChatMessage(
             role: .system,
-            content: CoachPromptProvider.shared.systemPrompt() + "\n" + context
+            content: CoachPromptProvider.shared.systemPrompt(locale: responseLanguage.rawValue) + "\n" + context
         )
 
-        var convo = [system] + messages
+        var convo = [system, Self.trainingGreeting] + Self.historyWindow(messages)
         let tools = makeToolSpecs()
 
         // The on-device GGUF model is the only engine. There is no fallback.
@@ -85,17 +112,17 @@ final class ChatViewModel: ObservableObject {
         } catch let error as ModelEngineError {
             switch error {
             case .modelNotFound:
-                result = ("The local model is not available yet. It will be downloaded automatically on first launch — please try again once the download has finished.", nil, [])
+                result = (L10n.string(.errModelUnavailable), nil, [])
             case .modelLoadFailed(let detail):
-                result = ("The local model could not be loaded (\(detail)). Please delete the model and let it download again.", nil, [])
+                result = (L10n.string(.errModelLoad, detail), nil, [])
             case .badResponse:
-                result = ("The model returned an unexpected response. Please try again.", nil, [])
+                result = (L10n.string(.errBadResponse), nil, [])
             }
         } catch {
-            result = ("The local model could not be used. Please try again.", nil, [])
+            result = (L10n.string(.errGeneric), nil, [])
         }
         #else
-        result = ("The local model is not available in this build. The app is built without the on-device inference engine (llama.cpp).", nil, [])
+        result = (L10n.string(.errNoEngine), nil, [])
         #endif
 
         let citedRefs = refs.filter { answerCites(result.text, ref: $0) }
@@ -109,12 +136,12 @@ final class ChatViewModel: ObservableObject {
         var notices: [String] = []
         let progress = makeProgressHandler()
         var turn = try await engine.chat(messages: convo, tools: tools, progress: progress)
-        let saveFailedText = "I could not save the plan. Please try again, e.g. „Save the food plan“."
+        let saveFailedText = L10n.string(.saveFailed)
 
         // The model sometimes claims "saved" without calling the tool.
         // Ask once more for a tool block; never show a false confirmation.
         if case .assistant = turn, userAskedToSave(convo) {
-            liveStatus = "Saving plan…"
+            liveStatus = L10n.string(.statusSavingPlan)
             var retry = convo
             retry.append(ChatMessage(
                 role: .system,
@@ -134,7 +161,7 @@ final class ChatViewModel: ObservableObject {
                     convo.append(ChatMessage(role: .assistant, content: visible))
                 }
             }
-            liveStatus = "Running tool…"
+            liveStatus = L10n.string(.statusRunningTool)
             let callIndex = convo.count
             let handled = await handleToolCalls(calls, convo: &convo, notices: &notices)
             if handled, convo.count > callIndex {
@@ -168,7 +195,7 @@ final class ChatViewModel: ObservableObject {
                 let answer = split.answer.isEmpty ? (split.thinking ?? text) : split.answer
                 return (answer, split.thinking, notices)
             }
-            return ("I could not complete the tool flow. Please try again.", nil, notices)
+            return (L10n.string(.toolFlowFailed), nil, notices)
         }
     }
 
@@ -200,13 +227,13 @@ final class ChatViewModel: ObservableObject {
         guard isLoading else { return }
         switch progress {
         case .loadingModel:
-            liveStatus = "Loading model into memory…"
+            liveStatus = L10n.string(.statusLoadingModel)
         case .readingPrompt(let tokens, let reused):
             liveThinking = ""
             liveAnswer = ""
             liveStatus = reused > 0
-                ? "Reading prompt (\(tokens - reused) new of \(tokens) tokens)…"
-                : "Reading prompt (\(tokens) tokens)…"
+                ? L10n.string(.statusReadingPromptNew, tokens - reused, tokens)
+                : L10n.string(.statusReadingPrompt, tokens)
         case .generating(let text, let tokens, let tokensPerSecond):
             let split = GGUFToolProtocol.splitThinking(text)
             let visible = GGUFToolProtocol.visiblePrefix(split.answer)
@@ -214,13 +241,13 @@ final class ChatViewModel: ObservableObject {
             liveAnswer = visible.text
             let phase: String
             if visible.toolCallStarted {
-                phase = "Preparing tool call…"
+                phase = L10n.string(.statusPreparingTool)
             } else if split.thinking != nil && visible.text.isEmpty {
-                phase = "Thinking…"
+                phase = L10n.string(.statusThinking)
             } else {
-                phase = "Writing answer…"
+                phase = L10n.string(.statusWriting)
             }
-            liveStatus = "\(phase) \(tokens) tokens · " + String(format: "%.1f tok/s", tokensPerSecond)
+            liveStatus = "\(phase) " + L10n.string(.statusStats, tokens, tokensPerSecond)
         }
     }
 
@@ -242,7 +269,7 @@ final class ChatViewModel: ObservableObject {
                     continue
                 }
                 let data = await health.get_user_health_data()
-                let payload = (try? String(data: JSONEncoder().encode(data), encoding: .utf8)) ?? "{}"
+                let payload = data.toolPayload(healthDataAvailable: health.isHealthDataAvailable)
                 convo.append(ChatMessage(role: .tool, content: payload))
                 toolWasCalled = true
                 called = true
@@ -256,7 +283,7 @@ final class ChatViewModel: ObservableObject {
                 // to copy schema placeholders ("string") and miscount days.
                 let plan = FoodPlan(
                     id: "food-\(Int(Date().timeIntervalSince1970))",
-                    language: CoachPromptProvider.promptLocale,
+                    language: responseLanguage.rawValue,
                     duration_days: days.count,
                     days: days
                 )
@@ -270,7 +297,7 @@ final class ChatViewModel: ObservableObject {
                 )
                 let payload = (try? String(data: JSONEncoder().encode(result), encoding: .utf8)) ?? "{\"status\":\"saved\"}"
                 convo.append(ChatMessage(role: .tool, content: payload))
-                notices.append("Saved food plan (\(plan.duration_days) days, \(plan.language.uppercased())). You can view it in the Plans tab.")
+                notices.append(L10n.string(.noticeFoodSaved))
                 savedPlanSummary = plan.days
                     .map { "\($0.day): \($0.breakfast) / \($0.lunch) / \($0.dinner)" }
                     .joined(separator: "\n")
@@ -283,7 +310,7 @@ final class ChatViewModel: ObservableObject {
                !days.isEmpty {
                 let plan = TrainingPlan(
                     id: "training-\(Int(Date().timeIntervalSince1970))",
-                    language: CoachPromptProvider.promptLocale,
+                    language: responseLanguage.rawValue,
                     duration_days: days.count,
                     days: days
                 )
@@ -297,7 +324,7 @@ final class ChatViewModel: ObservableObject {
                 )
                 let payload = (try? String(data: JSONEncoder().encode(result), encoding: .utf8)) ?? "{\"status\":\"saved\"}"
                 convo.append(ChatMessage(role: .tool, content: payload))
-                notices.append("Saved training plan (\(plan.duration_days) days, \(plan.language.uppercased())). You can view it in the Plans tab.")
+                notices.append(L10n.string(.noticeTrainingSaved))
                 savedPlanSummary = plan.days
                     .map { "\($0.day): \($0.title) – \($0.duration_minutes) min, \($0.frequency), \($0.focus)" }
                     .joined(separator: "\n")

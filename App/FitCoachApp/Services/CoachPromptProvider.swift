@@ -15,11 +15,10 @@ struct CoachPromptProvider {
     /// Locales with a bundled prompt file.
     static let supportedLocales: [String] = ["de", "fr", "it"]
 
-    /// The locale code to use for prompts: the current language code when
-    /// supported, otherwise the spec source language "de".
+    /// The locale code to use for prompts: the language selected in the app
+    /// (defaults to the device language when supported, otherwise "de").
     static var promptLocale: String {
-        let code = Locale.current.language.languageCode?.identifier.lowercased() ?? ""
-        return supportedLocales.contains(code) ? code : "de"
+        AppLanguage.current.rawValue
     }
 
     /// The base system prompt for the current locale.
@@ -30,6 +29,29 @@ struct CoachPromptProvider {
     /// The base system prompt for a specific locale (falls back to "de").
     func systemPrompt(locale: String) -> String {
         let code = Self.supportedLocales.contains(locale) ? locale : "de"
+        return Self.insertingLanguageInstruction(into: Self.basePrompt(code: code), code: code)
+    }
+
+    static func insertingLanguageInstruction(into base: String, code: String) -> String {
+        let instruction = Self.languageInstruction(code: code)
+        // Keep the instruction above the trailing snippets header: the snippets are appended after it.
+        if let header = base.range(of: "\n## ", options: .backwards) {
+            return base.replacingCharacters(in: header.lowerBound..<header.lowerBound, with: "\n" + instruction + "\n")
+        }
+        return base + "\n\n" + instruction
+    }
+
+    /// Last line of the system prompt: pins the answer language so the model
+    /// does not drift into the language of the examples or the history.
+    static func languageInstruction(code: String) -> String {
+        switch code {
+        case "fr": return "Langue de réponse : réponds uniquement en français, sans mélanger d'autres langues."
+        case "it": return "Lingua della risposta: rispondi solo in italiano, senza mescolare altre lingue."
+        default: return "Antwortsprache: Antworte ausschließlich auf Deutsch und mische keine anderen Sprachen."
+        }
+    }
+
+    private static func basePrompt(code: String) -> String {
         if let text = Self.bundledPrompt(named: "system_\(code)") {
             return text
         }

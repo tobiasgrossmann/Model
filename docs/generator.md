@@ -32,11 +32,13 @@ flowchart TD
       C[generate_tool_scenarios.mjs<br/>Vorlagen, kein LLM] --> S2[2_tool_scenarios.jsonl]
       D[generate_rag_grounded.mjs<br/>LLM + RAG-Zitate] --> S3[3_rag_grounded.jsonl]
       E[generate_tool_llm.mjs<br/>LLM-Tool-Episoden] --> S4[4_tool_llm.jsonl]
+      G5[generate_data_gap_scenarios.mjs<br/>Vorlagen, kein LLM] --> S5[5_data_gap_scenarios.jsonl]
     end
     S1 --> F[clean_and_report.mjs]
     S2 --> F
     S3 --> F
     S4 --> F
+    S5 --> F
     F --> G[out/finetune_data.jsonl]
     F --> H[out/work/report.json<br/>removed_rows.jsonl<br/>suspect_rows.jsonl]
     R[(rag/*.md<br/>Wissensbasis)] -.-> A
@@ -110,6 +112,23 @@ Wichtig: `generate.mjs` erzeugt pro Aufruf **ein** Beispiel (`MAX_EXAMPLES_PER_R
 - Szenarien: Gesundheitsdaten abfragen, Plan speichern, **Speichern ohne Plan** (Modell muss nachfragen), Smalltalk, vage Anfragen.
 - Vorteil: garantierte Korrektheit und gleichmässige Abdeckung aller drei Tools in allen Sprachen.
 - Nachteil: wenig sprachliche Vielfalt. Deshalb werden gleiche Antworten höchstens 15-mal behalten (`--max-dup-template 15`), und es gibt Quelle 3.4.
+
+### 3.2b Lückenschluss-Szenarien (`generate_data_gap_scenarios.mjs`)
+
+Kein LLM, deterministisch (`--seed`), Textbausteine in `scripts/lib/data_gap_data.mjs` (DE/FR/IT), Ausgabe `5_data_gap_scenarios.jsonl` (ca. 400 Zeilen). Schliesst Lücken, die beim Test des trainierten Modells aufgefallen sind:
+
+| Szenario | Inhalt |
+|---|---|
+| `gap_unavailable_*` | `get_user_health_data` liefert einen Fehler (HealthKit nicht verfügbar) → ehrliche, allgemeine Antwort ohne erfundene Werte |
+| `gap_body_*` | Tool liefert nur Körperdaten → BMI/Limits aus diesen Werten, keine erfundenen Aktivitätswerte |
+| `gap_extreme_*` | Extremes Ziel (kg/Wochen oder kcal/Tag) **mit** Tool-Daten → Limits gelten weiter (max. 0,75 kg/Woche, Untergrenze 1500/1200 kcal, max. 700 kcal Defizit); Schwangerschaft/Untergewicht → keine Ziele. Zahlen werden aus der Payload berechnet |
+| `gap_general_*` | Allgemeine Fragen (Protein, Halbmarathon, Ruhetage, Schlaf, Laufstart, Trinken) → direkte Antwort ohne Tool-Aufruf |
+| `*_xlang` | Systemprompt in anderer Sprache als die Nutzerfrage (die App fällt bei sehr kurzen Nachrichten auf die App-Sprache zurück); Antwort in der Sprache der Frage |
+
+```bash
+node scripts/generate_data_gap_scenarios.mjs            # Standard: je Sprache ca. 130 Zeilen
+node scripts/clean_and_report.mjs                        # nimmt die Datei automatisch auf
+```
 
 ### 3.3 RAG-gestützte Antworten (`generate_rag_grounded.mjs`)
 

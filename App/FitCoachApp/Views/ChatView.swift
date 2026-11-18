@@ -3,6 +3,9 @@ import SwiftUI
 struct ChatView: View {
     @EnvironmentObject var vm: ChatViewModel
     @EnvironmentObject var downloader: ModelDownloader
+    @EnvironmentObject var lang: LanguageSettings
+
+    @State private var confirmNewChat = false
 
     private var modelReady: Bool {
         downloader.state == .ready
@@ -14,6 +17,12 @@ struct ChatView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 12) {
+                            if vm.messages.isEmpty {
+                                WelcomeHeader(enabled: modelReady && !vm.isLoading) { example in
+                                    vm.input = example
+                                    vm.send()
+                                }
+                            }
                             ForEach(vm.messages) { msg in
                                 MessageBubble(message: msg) {
                                     vm.selectedReference = $0
@@ -21,7 +30,7 @@ struct ChatView: View {
                             }
                             if vm.isLoading {
                                 LiveBubble(
-                                    status: vm.liveStatus,
+                                    status: vm.liveStatus.isEmpty ? lang.t(.statusWorking) : vm.liveStatus,
                                     thinking: vm.liveThinking,
                                     answer: vm.liveAnswer
                                 )
@@ -30,6 +39,7 @@ struct ChatView: View {
                         }
                         .padding()
                     }
+                    .scrollDismissesKeyboard(.interactively)
                     .onChange(of: vm.messages.count) { _, _ in
                         if let lastId = vm.messages.last?.id {
                             withAnimation {
@@ -55,14 +65,14 @@ struct ChatView: View {
                 }
 
                 HStack(spacing: 8) {
-                    TextField("Ask about training, nutrition, recovery...", text: $vm.input, axis: .vertical)
+                    TextField(lang.t(.chatPlaceholder), text: $vm.input, axis: .vertical)
                         .lineLimit(1...4)
                         .textFieldStyle(.roundedBorder)
                         .textInputAutocapitalization(.sentences)
                         .autocorrectionDisabled(false)
                         .disabled(!modelReady)
 
-                    Button("Send") {
+                    Button(lang.t(.chatSend)) {
                         vm.send()
                     }
                     .buttonStyle(.borderedProminent)
@@ -76,12 +86,78 @@ struct ChatView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     LogoBadge()
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        confirmNewChat = true
+                    } label: {
+                        Label(lang.t(.chatNewChat), systemImage: "square.and.pencil")
+                    }
+                    .disabled(vm.messages.isEmpty || vm.isLoading)
+                }
+            }
+            .confirmationDialog(
+                lang.t(.chatNewChatTitle),
+                isPresented: $confirmNewChat,
+                titleVisibility: .visible
+            ) {
+                Button(lang.t(.chatNewChat), role: .destructive) {
+                    vm.newChat()
+                }
+                Button(lang.t(.cancel), role: .cancel) {}
+            } message: {
+                Text(lang.t(.chatNewChatMessage))
             }
             .sheet(item: $vm.selectedReference) { _ in
                 DocumentViewer(
-                    title: vm.selectedReference?.title ?? "Reference",
+                    title: vm.selectedReference?.title ?? lang.t(.referenceFallbackTitle),
                     markdown: vm.markdownForSelectedReference()
                 )
+            }
+        }
+    }
+}
+
+/// Welcome text and example questions, shown while the chat is empty. They
+/// are not chat messages and never reach the model.
+private struct WelcomeHeader: View {
+    @EnvironmentObject var lang: LanguageSettings
+    let enabled: Bool
+    let onPick: (String) -> Void
+
+    private let exampleKeys: [L10n.Key] = [.chatExample1, .chatExample2, .chatExample3]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(lang.t(.chatWelcome))
+                    .padding(12)
+                    .background(Color.gray.opacity(0.15))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Spacer(minLength: 0)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(lang.t(.chatExamplesTitle))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(exampleKeys, id: \.self) { key in
+                    let example = lang.t(key)
+                    Button {
+                        onPick(example)
+                    } label: {
+                        Text(example)
+                            .font(.subheadline)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Color.accentColor.opacity(0.4), lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!enabled)
+                }
             }
         }
     }
@@ -91,36 +167,37 @@ struct ChatView: View {
 /// download failed). The chat input stays disabled until the model is ready.
 private struct ModelDownloadGate: View {
     @EnvironmentObject var downloader: ModelDownloader
+    @EnvironmentObject var lang: LanguageSettings
 
     var body: some View {
         VStack(spacing: 10) {
             switch downloader.state {
             case .downloading:
                 ProgressView()
-                Text("Downloading local model… \(Int(downloader.progress * 100))%")
+                Text(lang.t(.dlDownloading, Int(downloader.progress * 100)))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 if downloader.totalBytes > 0 {
                     ProgressView(value: downloader.progress)
                         .tint(.orange)
                 }
-                Text("Free space: \(downloader.freeSpaceText)")
+                Text(lang.t(.dlFreeSpace, downloader.freeSpaceText))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Text("Estimated model size: ~\(downloader.requiredSpaceText)")
+                Text(lang.t(.dlEstimatedSize, downloader.requiredSpaceText))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                Text("Model download failed")
+                Text(lang.t(.dlFailedTitle))
                     .font(.footnote.weight(.semibold))
                 Text(message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 if downloader.canResume {
-                    Text("A partial download was saved and will resume automatically.")
+                    Text(lang.t(.dlPartialResume))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
@@ -130,21 +207,21 @@ private struct ModelDownloadGate: View {
                         .foregroundStyle(.orange)
                 }
                 if downloader.updateAvailable {
-                    Text("A newer model version is available.")
+                    Text(lang.t(.dlUpdateAvailable))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 }
-                Text("Free space: \(downloader.freeSpaceText)")
+                Text(lang.t(.dlFreeSpace, downloader.freeSpaceText))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 if downloader.updateAvailable {
                     HStack(spacing: 8) {
-                        Button("Update now") {
+                        Button(lang.t(.dlUpdateNow)) {
                             downloader.updateNow()
                         }
                         .buttonStyle(.borderedProminent)
 
-                        Button("Keep current") {
+                        Button(lang.t(.dlKeepCurrent)) {
                             downloader.keepCurrentModel()
                         }
                         .buttonStyle(.bordered)
@@ -152,7 +229,7 @@ private struct ModelDownloadGate: View {
                 }
             case .idle:
                 ProgressView()
-                Text("Preparing local model…")
+                Text(lang.t(.dlPreparing))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             case .ready:
@@ -168,7 +245,19 @@ private struct ModelDownloadGate: View {
     }
 }
 
+/// Inline markdown (bold, italic, code, links) with line breaks preserved.
+/// Falls back to plain text when parsing fails.
+private func markdownText(_ source: String) -> Text {
+    var options = AttributedString.MarkdownParsingOptions()
+    options.interpretedSyntax = .inlineOnlyPreservingWhitespace
+    if let attributed = try? AttributedString(markdown: source, options: options) {
+        return Text(attributed)
+    }
+    return Text(source)
+}
+
 private struct MessageBubble: View {
+    @EnvironmentObject var lang: LanguageSettings
     let message: ChatMessage
     let onOpenRef: (ChatReference) -> Void
 
@@ -178,7 +267,7 @@ private struct MessageBubble: View {
                 if message.role == .user { Spacer() }
                 VStack(alignment: .leading, spacing: 8) {
                     if let thinking = message.thinking, !thinking.isEmpty {
-                        DisclosureGroup("Show reasoning") {
+                        DisclosureGroup(lang.t(.showReasoning)) {
                             Text(thinking)
                                 .font(.footnote)
                                 .italic()
@@ -187,8 +276,13 @@ private struct MessageBubble: View {
                         }
                         .font(.footnote)
                     }
-                    Text(message.content)
+                    if message.role == .user {
+                        Text(message.content)
+                    } else {
+                        markdownText(message.content)
+                    }
                 }
+                .textSelection(.enabled)
                 .padding(12)
                 .background(message.role == .user ? Color.accentColor : Color.gray.opacity(0.15))
                 .foregroundStyle(message.role == .user ? .white : .primary)
@@ -224,7 +318,7 @@ private struct LiveBubble: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text(status.isEmpty ? "Working…" : status)
+                    Text(status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -23,9 +23,22 @@ final class CoachPromptProviderTests: XCTestCase {
             XCTAssertTrue(prompt.hasSuffix("## RAG-Snippets"))
             XCTAssertTrue(prompt.contains("HEICO"))
         }
-        // All fall back to the same built-in prompt in this environment.
-        XCTAssertEqual(de, fr)
-        XCTAssertEqual(de, it)
+        // Same built-in prompt for every locale; only the language instruction differs.
+        for (prompt, code) in [(de, "de"), (fr, "fr"), (it, "it")] {
+            let instruction = CoachPromptProvider.languageInstruction(code: code)
+            XCTAssertTrue(prompt.contains(instruction))
+            XCTAssertEqual(prompt.replacingOccurrences(of: instruction + "\n\n", with: ""), de.replacingOccurrences(of: CoachPromptProvider.languageInstruction(code: "de") + "\n\n", with: ""))
+        }
+        XCTAssertNotEqual(de, fr)
+        XCTAssertNotEqual(de, it)
+    }
+
+    func testLanguageInstructionSitsAboveSnippetsHeader() {
+        let prompt = CoachPromptProvider().systemPrompt(locale: "fr")
+        let instruction = CoachPromptProvider.languageInstruction(code: "fr")
+        let instructionEnd = prompt.range(of: instruction)!.upperBound
+        let headerStart = prompt.range(of: "## RAG-Snippets", options: .backwards)!.lowerBound
+        XCTAssertLessThan(instructionEnd, headerStart)
     }
 
     func testSystemPromptUnsupportedLocaleFallsBackToGerman() {

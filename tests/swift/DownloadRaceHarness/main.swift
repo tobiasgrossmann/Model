@@ -2,7 +2,7 @@
 // download and proves ModelDownloader.persistDownloadedFile (used synchronously) avoids it.
 //
 // Build & run (from repo root):
-//   swiftc App/FitCoachApp/Services/ModelDownloader.swift tests/swift/DownloadRaceHarness/main.swift -o /tmp/race_harness && /tmp/race_harness
+//   swiftc App/FitCoachApp/Services/ModelDownloader.swift App/FitCoachApp/Services/Localization.swift tests/swift/DownloadRaceHarness/main.swift -o /tmp/race_harness && /tmp/race_harness
 import Foundation
 
 final class Delegate: NSObject, URLSessionDownloadDelegate {

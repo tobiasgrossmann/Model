@@ -8,6 +8,8 @@ final class HealthDataService {
 
     private init() {}
 
+    var isHealthDataAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+
     func requestAuthorizationIfNeeded() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
 

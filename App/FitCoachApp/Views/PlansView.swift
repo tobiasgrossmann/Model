@@ -2,88 +2,107 @@ import SwiftUI
 
 struct PlansView: View {
     @EnvironmentObject private var planStore: PlanStore
+    @EnvironmentObject private var lang: LanguageSettings
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    planSection(
-                        title: "Training Plans",
-                        emptyText: "No saved training plans yet."
-                    ) {
-                        ForEach(planStore.trainingPlans) { plan in
-                            NavigationLink {
-                                TrainingPlanDetailView(plan: plan)
-                            } label: {
-                                PlanCard(
-                                    title: plan.id,
-                                    systemImage: "figure.run",
-                                    tint: .orange,
-                                    language: plan.language,
-                                    durationDays: plan.duration_days,
-                                    entryCount: plan.days.count,
-                                    entryLabel: "sessions"
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+    @State private var pendingDelete: PendingDelete?
 
-                    planSection(
-                        title: "Food Plans",
-                        emptyText: "No saved food plans yet."
-                    ) {
-                        ForEach(planStore.foodPlans) { plan in
-                            NavigationLink {
-                                FoodPlanDetailView(plan: plan)
-                            } label: {
-                                PlanCard(
-                                    title: plan.id,
-                                    systemImage: "fork.knife",
-                                    tint: .green,
-                                    language: plan.language,
-                                    durationDays: plan.duration_days,
-                                    entryCount: plan.days.count,
-                                    entryLabel: "days"
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding()
+    private enum PendingDelete: Identifiable {
+        case training(String)
+        case food(String)
+
+        var id: String {
+            switch self {
+            case .training(let id), .food(let id): return id
             }
-            .navigationTitle("Plans")
         }
     }
 
-    @ViewBuilder
-    private func planSection<Content: View>(title: String, emptyText: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.title3.weight(.semibold))
+    var body: some View {
+        NavigationStack {
+            List {
+                Section(lang.t(.plansTrainingHeader)) {
+                    if planStore.trainingPlans.isEmpty {
+                        EmptyPlanState(text: lang.t(.plansEmptyTraining))
+                    }
+                    ForEach(planStore.trainingPlans) { plan in
+                        NavigationLink {
+                            TrainingPlanDetailView(plan: plan)
+                        } label: {
+                            PlanRow(
+                                title: PlanSummary.title(for: plan, language: lang.language),
+                                summary: PlanSummary.summary(for: plan, language: lang.language),
+                                systemImage: "figure.run",
+                                tint: .orange
+                            )
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            deleteButton { pendingDelete = .training(plan.id) }
+                        }
+                        .contextMenu {
+                            deleteButton { pendingDelete = .training(plan.id) }
+                        }
+                    }
+                }
 
-            content()
-
-            if title == "Training Plans", planStore.trainingPlans.isEmpty {
-                EmptyPlanState(text: emptyText)
+                Section(lang.t(.plansFoodHeader)) {
+                    if planStore.foodPlans.isEmpty {
+                        EmptyPlanState(text: lang.t(.plansEmptyFood))
+                    }
+                    ForEach(planStore.foodPlans) { plan in
+                        NavigationLink {
+                            FoodPlanDetailView(plan: plan)
+                        } label: {
+                            PlanRow(
+                                title: PlanSummary.title(for: plan, language: lang.language),
+                                summary: PlanSummary.summary(for: plan, language: lang.language),
+                                systemImage: "fork.knife",
+                                tint: .green
+                            )
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            deleteButton { pendingDelete = .food(plan.id) }
+                        }
+                        .contextMenu {
+                            deleteButton { pendingDelete = .food(plan.id) }
+                        }
+                    }
+                }
             }
-
-            if title == "Food Plans", planStore.foodPlans.isEmpty {
-                EmptyPlanState(text: emptyText)
+            .navigationTitle(lang.t(.plansTitle))
+            .confirmationDialog(
+                lang.t(.deletePlanTitle),
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingDelete
+            ) { pending in
+                Button(lang.t(.delete), role: .destructive) {
+                    switch pending {
+                    case .training(let id): planStore.deleteTrainingPlan(id: id)
+                    case .food(let id): planStore.deleteFoodPlan(id: id)
+                    }
+                }
+                Button(lang.t(.cancel), role: .cancel) {}
+            } message: { _ in
+                Text(lang.t(.deletePlanMessage))
             }
+        }
+    }
+
+    private func deleteButton(action: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: action) {
+            Label(lang.t(.delete), systemImage: "trash")
         }
     }
 }
 
-private struct PlanCard: View {
+private struct PlanRow: View {
     let title: String
+    let summary: String
     let systemImage: String
     let tint: Color
-    let language: String
-    let durationDays: Int
-    let entryCount: Int
-    let entryLabel: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -92,52 +111,16 @@ private struct PlanCard: View {
                 .foregroundStyle(tint)
                 .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-
-                HStack(spacing: 8) {
-                    PlanBadge(text: language.uppercased(), tint: tint.opacity(0.18), foreground: tint)
-                    PlanBadge(text: "\(durationDays)d", tint: Color.secondary.opacity(0.12), foreground: .primary)
-                    PlanBadge(text: "\(entryCount) \(entryLabel)", tint: Color.secondary.opacity(0.12), foreground: .primary)
-                }
+                    .font(.headline)
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
             }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.black.opacity(0.04), lineWidth: 1)
-        )
-    }
-}
-
-private struct PlanBadge: View {
-    let text: String
-    let tint: Color
-    let foreground: Color
-
-    var body: some View {
-        Text(text)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(foreground)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(tint)
-            )
+        .padding(.vertical, 4)
     }
 }
 
@@ -148,53 +131,103 @@ private struct EmptyPlanState: View {
         Text(text)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color(.secondarySystemBackground))
-            )
     }
 }
 
 private struct TrainingPlanDetailView: View {
     let plan: TrainingPlan
 
+    @EnvironmentObject private var planStore: PlanStore
+    @EnvironmentObject private var lang: LanguageSettings
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         List(plan.days) { day in
             Section(day.day) {
-                detailRow("Title", day.title)
-                detailRow("Duration", "\(day.duration_minutes) min")
-                detailRow("Frequency", day.frequency)
-                detailRow("Training", day.training)
-                detailRow("Focus", day.focus)
-                detailRow("Notes", day.notes)
+                detailRow(lang.t(.labelTitle), day.title)
+                detailRow(lang.t(.labelDuration), day.duration_minutes > 0 ? lang.t(.minutesShort, day.duration_minutes) : "")
+                detailRow(lang.t(.labelFrequency), day.frequency)
+                detailRow(lang.t(.labelTraining), day.training)
+                detailRow(lang.t(.labelFocus), day.focus)
+                detailRow(lang.t(.labelNotes), day.notes)
             }
         }
-        .navigationTitle("Training Plan")
+        .navigationTitle(PlanSummary.title(for: plan, language: lang.language))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                DeleteButton {
+                    planStore.deleteTrainingPlan(id: plan.id)
+                    dismiss()
+                }
+            }
+        }
     }
 }
 
 private struct FoodPlanDetailView: View {
     let plan: FoodPlan
 
+    @EnvironmentObject private var planStore: PlanStore
+    @EnvironmentObject private var lang: LanguageSettings
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         List(plan.days) { day in
             Section(day.day) {
-                detailRow("Breakfast", day.breakfast)
-                detailRow("Lunch", day.lunch)
-                detailRow("Dinner", day.dinner)
+                detailRow(lang.t(.labelBreakfast), day.breakfast)
+                detailRow(lang.t(.labelLunch), day.lunch)
+                detailRow(lang.t(.labelDinner), day.dinner)
             }
         }
-        .navigationTitle("Food Plan")
+        .navigationTitle(PlanSummary.title(for: plan, language: lang.language))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                DeleteButton {
+                    planStore.deleteFoodPlan(id: plan.id)
+                    dismiss()
+                }
+            }
+        }
     }
 }
 
+/// Trash button for the detail screens. Shows the same confirmation as the list.
+private struct DeleteButton: View {
+    @EnvironmentObject private var lang: LanguageSettings
+    @State private var confirm = false
+    let onDelete: () -> Void
+
+    var body: some View {
+        Button(role: .destructive) {
+            confirm = true
+        } label: {
+            Label(lang.t(.delete), systemImage: "trash")
+        }
+        .confirmationDialog(
+            lang.t(.deletePlanTitle),
+            isPresented: $confirm,
+            titleVisibility: .visible
+        ) {
+            Button(lang.t(.delete), role: .destructive, action: onDelete)
+            Button(lang.t(.cancel), role: .cancel) {}
+        } message: {
+            Text(lang.t(.deletePlanMessage))
+        }
+    }
+}
+
+/// Hides empty values and the "-" placeholder the app uses for missing fields.
 @ViewBuilder
 private func detailRow(_ label: String, _ value: String) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-        Text(label)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        Text(value)
+    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !trimmed.isEmpty, trimmed != "-" {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(trimmed)
+        }
     }
 }

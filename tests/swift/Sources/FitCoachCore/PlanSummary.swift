@@ -1,0 +1,1 @@
+/Users/tobiasgrossmann/REPO/Model/App/FitCoachApp/Models/PlanSummary.swift

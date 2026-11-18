@@ -5,6 +5,7 @@ struct FitCoachAppApp: App {
     @StateObject private var planStore: PlanStore
     @StateObject private var viewModel: ChatViewModel
     @StateObject private var modelDownloader = ModelDownloader()
+    @StateObject private var languageSettings = LanguageSettings()
 
     init() {
         let store = PlanStore()
@@ -18,6 +19,8 @@ struct FitCoachAppApp: App {
                 .environmentObject(viewModel)
                 .environmentObject(planStore)
                 .environmentObject(modelDownloader)
+                .environmentObject(languageSettings)
+                .environment(\.locale, languageSettings.language.locale)
                 .task {
                     // Download the on-device model on first launch (or whenever
                     // it is missing). No-op when the model already exists.
@@ -28,21 +31,23 @@ struct FitCoachAppApp: App {
 }
 
 struct RootView: View {
+    @EnvironmentObject private var lang: LanguageSettings
+
     var body: some View {
         TabView {
             ChatView()
                 .tabItem {
-                    Label("Chat", systemImage: "message")
+                    Label(lang.t(.tabChat), systemImage: "message")
                 }
 
             PlansView()
                 .tabItem {
-                    Label("Plans", systemImage: "list.bullet.rectangle")
+                    Label(lang.t(.tabPlans), systemImage: "list.bullet.rectangle")
                 }
 
-            AboutView()
+            SettingsView()
                 .tabItem {
-                    Label("About", systemImage: "info.circle")
+                    Label(lang.t(.tabSettings), systemImage: "gearshape")
                 }
         }
     }

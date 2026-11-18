@@ -47,7 +47,7 @@ final class ModelDownloader: NSObject, ObservableObject {
 
     var retryStatusText: String? {
         guard retryCount > 0 else { return nil }
-        return "Retry \(retryCount)/\(maxRetryAttempts)"
+        return L10n.string(.dlRetry, retryCount, maxRetryAttempts)
     }
 
     private var dataTask: URLSessionDataTask?
@@ -146,7 +146,7 @@ final class ModelDownloader: NSObject, ObservableObject {
 
         guard isGGUFFile(at: stagedURL) else {
             try? fm.removeItem(at: stagedURL)
-            throw SaveError(errorDescription: "The downloaded file is not a valid GGUF model.")
+            throw SaveError(errorDescription: L10n.string(.dlErrInvalid))
         }
 
         if fm.fileExists(atPath: finalURL.path) {
@@ -187,7 +187,7 @@ final class ModelDownloader: NSObject, ObservableObject {
             }
 
             if freeSpaceBytes > 0 && freeSpaceBytes < Self.estimatedModelSizeBytes - Self.partialBytesOnDisk() {
-                state = .failed("Not enough free space. You need about \(requiredSpaceText) available. Currently only \(freeSpaceText) is free. Free up storage and retry.")
+                state = .failed(L10n.string(.dlErrSpace, requiredSpaceText, freeSpaceText))
                 return
             }
             startDownload()
@@ -206,7 +206,7 @@ final class ModelDownloader: NSObject, ObservableObject {
 
         if remoteDate > localDate {
             updateAvailable = true
-            state = .failed("A newer model version is available. Update now to download the latest model?")
+            state = .failed(L10n.string(.dlErrUpdatePrompt))
             return
         }
 
@@ -232,7 +232,7 @@ final class ModelDownloader: NSObject, ObservableObject {
         let resume = Self.resumeState()
         let remainingBytes = max(Self.estimatedModelSizeBytes - resume.offset, 0)
         if freeSpaceBytes > 0 && freeSpaceBytes < remainingBytes {
-            state = .failed("Not enough free space. You need about \(requiredSpaceText) available. Currently only \(freeSpaceText) is free. Free up storage and retry.")
+            state = .failed(L10n.string(.dlErrSpace, requiredSpaceText, freeSpaceText))
             return
         }
 
@@ -249,7 +249,7 @@ final class ModelDownloader: NSObject, ObservableObject {
         do {
             try Self.ensureModelDirectoryExists()
         } catch {
-            state = .failed("Could not create the model storage folder: \(error.localizedDescription)")
+            state = .failed(L10n.string(.dlErrFolder, error.localizedDescription))
             return
         }
 
@@ -330,7 +330,7 @@ final class ModelDownloader: NSObject, ObservableObject {
             // The partial file is intentionally kept so the retry continues where it stopped.
             canResume = Self.partialBytesOnDisk() > 0
             Self.log("WARN", "Download interrupted: \(reason). Keeping \(Self.partialBytesOnDisk()) bytes for resume.")
-            state = .failed("Network connection lost. Automatic retry is scheduled.")
+            state = .failed(L10n.string(.dlErrNetwork))
             scheduleRetry()
         }
     }
@@ -338,7 +338,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     private func scheduleRetry() {
         guard retryAttempt < maxRetryAttempts else {
             retryCount = retryAttempt
-            let message = "The model could not be downloaded after multiple attempts. Please reconnect to the internet and reopen the app."
+            let message = L10n.string(.dlErrGiveUp)
             Self.log("ERROR", message)
             state = .failed(message)
             return
@@ -378,7 +378,7 @@ final class ModelDownloader: NSObject, ObservableObject {
             totalBytes = 0
             state = .idle
         } catch {
-            state = .failed("Could not delete the previous model: \(error.localizedDescription)")
+            state = .failed(L10n.string(.dlErrDelete, error.localizedDescription))
         }
     }
 
@@ -571,7 +571,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate, @
             return
         }
         if total > 0 && written != total {
-            onFinish(.failed("Download ended early (\(written) of \(total) bytes)."))
+            onFinish(.failed(L10n.string(.dlErrEarly, written, total)))
             return
         }
 
@@ -582,7 +582,7 @@ private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate, @
             onFinish(.completed)
         } catch {
             ModelDownloader.discardPartialDownload()
-            onFinish(.failed("Could not save the model: \(error.localizedDescription)"))
+            onFinish(.failed(L10n.string(.dlErrSave, error.localizedDescription)))
         }
     }
 

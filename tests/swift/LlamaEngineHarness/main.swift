@@ -60,6 +60,37 @@ let healthTool = ToolSpec(
     )
 )
 
+// Chat mode: HARNESS_CHAT=cases.json, an array of
+// {id, prompt_lang, instruction (bool), greeting (bool), rag (string), messages: [{role, content}]}.
+// Builds the prompt like the app does and prints the first model turn for each case.
+// HARNESS_VARIANT_<n> is not needed: put variants into the cases file.
+if let chatPath = env["HARNESS_CHAT"] {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let greeting = "I am your local fitness coach. Ask about training, recovery, or nutrition."
+    Task {
+        let data = try! Data(contentsOf: URL(fileURLWithPath: chatPath))
+        let cases = try! JSONSerialization.jsonObject(with: data) as! [[String: Any]]
+        let tools = GGUFToolProtocol.appToolSpecs()
+        for c in cases {
+            let id = c["id"] as! String
+            let lang = c["prompt_lang"] as? String ?? "de"
+            var sys = (try? String(contentsOf: root.appendingPathComponent("App/FitCoachApp/Resources/prompts/system_\(lang).md"), encoding: .utf8)) ?? ""
+            sys = sys.trimmingCharacters(in: .whitespacesAndNewlines)
+            if c["instruction"] as? Bool ?? false {
+                sys = CoachPromptProvider.insertingLanguageInstruction(into: sys, code: lang)
+            }
+            var msgs = [ChatMessage(role: .system, content: sys + "\n" + (c["rag"] as? String ?? ""))]
+            if c["greeting"] as? Bool ?? true { msgs.append(ChatMessage(role: .assistant, content: greeting)) }
+            for m in c["messages"] as! [[String: String]] {
+                msgs.append(ChatMessage(role: ChatRole(rawValue: m["role"] ?? "user") ?? .user, content: m["content"] ?? ""))
+            }
+            await run(id, msgs, tools: tools)
+        }
+        exit(0)
+    }
+    RunLoop.main.run()
+}
+
 if ProcessInfo.processInfo.environment["HARNESS_APP"] != nil {
     // Mirrors the app: real system prompt + all tools.
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 @MainActor
 final class PlanStore: ObservableObject {
@@ -7,8 +8,11 @@ final class PlanStore: ObservableObject {
 
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private let storageDirectory: URL
 
-    init() {
+    /// `storageDirectory` is injectable for tests; the app uses Application Support.
+    init(storageDirectory: URL? = nil) {
+        self.storageDirectory = storageDirectory ?? Self.defaultStorageDirectory
         load()
     }
 
@@ -19,6 +23,20 @@ final class PlanStore: ObservableObject {
 
     func saveTrainingPlan(_ plan: TrainingPlan) {
         upsert(plan, in: &trainingPlans)
+        persistTrainingPlans()
+    }
+
+    /// Removes the plan and persists immediately. Unknown ids are ignored.
+    func deleteFoodPlan(id: String) {
+        guard foodPlans.contains(where: { $0.id == id }) else { return }
+        foodPlans.removeAll { $0.id == id }
+        persistFoodPlans()
+    }
+
+    /// Removes the plan and persists immediately. Unknown ids are ignored.
+    func deleteTrainingPlan(id: String) {
+        guard trainingPlans.contains(where: { $0.id == id }) else { return }
+        trainingPlans.removeAll { $0.id == id }
         persistTrainingPlans()
     }
 
@@ -58,7 +76,7 @@ final class PlanStore: ObservableObject {
         }
     }
 
-    private var storageDirectory: URL {
+    private static var defaultStorageDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("FitCoachApp", isDirectory: true)

@@ -13,6 +13,40 @@ struct UserHealthData: Codable {
     let sleep_duration_hours: Double
     let hrv_ms: Int
     let resting_heart_rate_bpm: Int
+
+    /// True when at least one activity/recovery metric carries a real value.
+    var hasActivityMetrics: Bool {
+        active_calories_burned > 0 || basal_energy_burned > 0 || exercise_minutes > 0
+            || stand_hours > 0 || sleep_duration_hours > 0 || hrv_ms > 0 || resting_heart_rate_bpm > 0
+    }
+
+    /// JSON handed to the model as the tool result.
+    ///
+    /// The model was fine-tuned on complete payloads only. Zeros that really mean
+    /// "no data" make it quote "0 hours of sleep" or refuse to answer. So:
+    /// - Health data unavailable: an explicit error the model reports honestly.
+    /// - Body values only: the empty metrics are left out.
+    /// - Otherwise: the full payload.
+    func toolPayload(healthDataAvailable: Bool) -> String {
+        if !healthDataAvailable {
+            return "{\"error\":\"Health data is not available on this device.\"}"
+        }
+        struct BodyOnly: Encodable {
+            let age: Int
+            let weight_kg: Double
+            let height_cm: Double
+            let sex: String
+            let pregnancy_status: Bool
+        }
+        let encoder = JSONEncoder()
+        let json: Data?
+        if hasActivityMetrics {
+            json = try? encoder.encode(self)
+        } else {
+            json = try? encoder.encode(BodyOnly(age: age, weight_kg: weight_kg, height_cm: height_cm, sex: sex, pregnancy_status: pregnancy_status))
+        }
+        return json.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
 }
 
 struct ChatReference: Identifiable, Hashable, Codable {
@@ -98,6 +132,18 @@ struct FoodPlan: Codable, Identifiable, Hashable {
     let language: String
     let duration_days: Int
     let days: [Day]
+
+    var createdAt: Date? { PlanIdentity.createdAt(fromID: id) }
+}
+
+/// Plan ids look like `training-1731923456`; the suffix is the creation time.
+enum PlanIdentity {
+    static func createdAt(fromID id: String) -> Date? {
+        guard let suffix = id.split(separator: "-").last, let seconds = TimeInterval(suffix), seconds > 0 else {
+            return nil
+        }
+        return Date(timeIntervalSince1970: seconds)
+    }
 }
 
 struct TrainingPlan: Codable, Identifiable, Hashable {
@@ -117,6 +163,8 @@ struct TrainingPlan: Codable, Identifiable, Hashable {
     let language: String
     let duration_days: Int
     let days: [Day]
+
+    var createdAt: Date? { PlanIdentity.createdAt(fromID: id) }
 }
 
 struct FoodPlanToolArguments: Codable {
@@ -143,7 +191,7 @@ enum PlanArgumentParser {
     static func foodDays(from json: String) -> [FoodPlan.Day] {
         dayDictionaries(json).enumerated().map { index, d in
             FoodPlan.Day(
-                day: text(d, "day", fallback: "Day \(index + 1)"),
+                day: text(d, "day", fallback: L10n.string(.dayN, index + 1)),
                 breakfast: text(d, "breakfast"),
                 lunch: text(d, "lunch"),
                 dinner: text(d, "dinner")
@@ -154,7 +202,7 @@ enum PlanArgumentParser {
     static func trainingDays(from json: String) -> [TrainingPlan.Day] {
         dayDictionaries(json).enumerated().map { index, d in
             TrainingPlan.Day(
-                day: text(d, "day", fallback: "Day \(index + 1)"),
+                day: text(d, "day", fallback: L10n.string(.dayN, index + 1)),
                 title: text(d, "title"),
                 duration_minutes: (d["duration_minutes"] as? NSNumber)?.intValue ?? Int(text(d, "duration_minutes", fallback: "")) ?? 0,
                 frequency: text(d, "frequency"),

@@ -27,7 +27,8 @@ It is rebuilt after the warm-up, after every fill cycle and on Ctrl+C (wait unti
 - guardrail conversations from `generate.mjs` (converted to the app format),
 - RAG-grounded answers citing `[file.md]` (`scripts/generate_rag_grounded.mjs`),
 - templated tool scenarios, created once into `out/work/2_tool_scenarios.jsonl` (`scripts/generate_tool_scenarios.mjs`),
-- LLM-written tool episodes into `out/work/4_tool_llm.jsonl` (`scripts/generate_tool_llm.mjs`).
+- LLM-written tool episodes into `out/work/4_tool_llm.jsonl` (`scripts/generate_tool_llm.mjs`),
+- templated gap-closing scenarios into `out/work/5_data_gap_scenarios.jsonl` (`scripts/generate_data_gap_scenarios.mjs`): unavailable/partial health data, safety limits after tool data, generic questions without a tool call, cross-language prompts.
 
 The individual steps can be run by hand (`scripts/export_app_format.mjs`, `scripts/clean_and_report.mjs`, ...), but that is not necessary.
 
