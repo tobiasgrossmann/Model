@@ -22,7 +22,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     static let modelURL = URL(string: "https://patientstrength.blob.core.windows.net/b2c/model.gguf")!
-    static let estimatedModelSizeBytes: Int64 = 4_700_000_000
+    static let estimatedModelSizeBytes: Int64 = 9_000_000_000
 
     @Published private(set) var state: State = .idle
     @Published private(set) var bytesWritten: Int64 = 0
@@ -50,12 +50,12 @@ final class ModelDownloader: NSObject, ObservableObject {
         return "Retry \(retryCount)/\(maxRetryAttempts)"
     }
 
-    private var downloadTask: URLSessionDownloadTask?
+    private var dataTask: URLSessionDataTask?
     private var session: URLSession?
-    private var resumeData: Data?
+    private var activeDownloadID: UUID?
     private var retryTimer: DispatchSourceTimer?
     private var retryAttempt = 0
-    private let maxRetryAttempts = 4
+    private let maxRetryAttempts = 30
 
     nonisolated static var modelFileURL: URL {
         let base = FileManager.default
@@ -68,6 +68,40 @@ final class ModelDownloader: NSObject, ObservableObject {
     nonisolated static var stagedModelFileURL: URL {
         let dir = modelFileURL.deletingLastPathComponent()
         return dir.appendingPathComponent("model.gguf.staged")
+    }
+
+    /// Partially downloaded data. Kept on disk across failures and app launches so a retry
+    /// continues with an HTTP Range request instead of starting over.
+    nonisolated static var partialModelFileURL: URL {
+        modelFileURL.deletingLastPathComponent().appendingPathComponent("model.gguf.part")
+    }
+
+    /// ETag / Last-Modified of the remote file the partial data belongs to (sent as If-Range).
+    nonisolated static var partialValidatorFileURL: URL {
+        modelFileURL.deletingLastPathComponent().appendingPathComponent("model.gguf.part.validator")
+    }
+
+    nonisolated static func partialBytesOnDisk() -> Int64 {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: partialModelFileURL.path)
+        return (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+    }
+
+    nonisolated static func discardPartialDownload() {
+        try? FileManager.default.removeItem(at: partialModelFileURL)
+        try? FileManager.default.removeItem(at: partialValidatorFileURL)
+    }
+
+    /// Returns the offset to resume from and the validator, or (0, nil) if nothing safe to resume.
+    nonisolated static func resumeState() -> (offset: Int64, validator: String?) {
+        let size = partialBytesOnDisk()
+        guard size > 0 else { return (0, nil) }
+        let validator = (try? String(contentsOf: partialValidatorFileURL, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let validator, !validator.isEmpty else {
+            discardPartialDownload()
+            return (0, nil)
+        }
+        return (size, validator)
     }
 
     /// Checks the 4-byte GGUF magic header without loading the whole file into memory.
@@ -136,6 +170,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     func startIfNeeded() {
+        canResume = Self.partialBytesOnDisk() > 0
         Task { await startIfNeededAsync() }
     }
 
@@ -151,7 +186,7 @@ final class ModelDownloader: NSObject, ObservableObject {
                 try? FileManager.default.removeItem(at: Self.stagedModelFileURL)
             }
 
-            if freeSpaceBytes > 0 && freeSpaceBytes < Self.estimatedModelSizeBytes {
+            if freeSpaceBytes > 0 && freeSpaceBytes < Self.estimatedModelSizeBytes - Self.partialBytesOnDisk() {
                 state = .failed("Not enough free space. You need about \(requiredSpaceText) available. Currently only \(freeSpaceText) is free. Free up storage and retry.")
                 return
             }
@@ -194,15 +229,22 @@ final class ModelDownloader: NSObject, ObservableObject {
         guard state != .downloading else { return }
         refreshFreeSpace()
 
-        if freeSpaceBytes > 0 && freeSpaceBytes < Self.estimatedModelSizeBytes {
+        let resume = Self.resumeState()
+        let remainingBytes = max(Self.estimatedModelSizeBytes - resume.offset, 0)
+        if freeSpaceBytes > 0 && freeSpaceBytes < remainingBytes {
             state = .failed("Not enough free space. You need about \(requiredSpaceText) available. Currently only \(freeSpaceText) is free. Free up storage and retry.")
             return
         }
 
         cancelRetryTimer()
+        dataTask?.cancel()
+        session?.invalidateAndCancel()
+        dataTask = nil
+        session = nil
         state = .downloading
-        bytesWritten = 0
-        totalBytes = 0
+        bytesWritten = resume.offset
+        if resume.offset == 0 { totalBytes = 0 }
+        canResume = resume.offset > 0
 
         do {
             try Self.ensureModelDirectoryExists()
@@ -212,21 +254,85 @@ final class ModelDownloader: NSObject, ObservableObject {
         }
 
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 60
-        config.timeoutIntervalForResource = 3600
-        let session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+        // A ~15 GB file can take many hours on slow links. The request timeout only fires
+        // when no data arrives for this long; the resource timeout must not cap total time.
+        config.timeoutIntervalForRequest = 180
+        config.timeoutIntervalForResource = 7 * 24 * 3600
+        config.waitsForConnectivity = true
+        config.allowsExpensiveNetworkAccess = true
+        config.allowsConstrainedNetworkAccess = true
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+
+        let downloadID = UUID()
+        activeDownloadID = downloadID
+        let delegate = PartialDownloadDelegate(
+            requestedOffset: resume.offset,
+            onProgress: { [weak self] written, total in
+                Task { @MainActor in self?.handleProgress(id: downloadID, written: written, total: total) }
+            },
+            onFinish: { [weak self] outcome in
+                Task { @MainActor in self?.handleFinish(id: downloadID, outcome: outcome) }
+            }
+        )
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: queue)
         self.session = session
 
-        let task: URLSessionDownloadTask
-        if let resume = resumeData, !resume.isEmpty {
-            task = session.downloadTask(withResumeData: resume)
-        } else {
-            task = session.downloadTask(with: Self.modelURL)
+        var request = URLRequest(url: Self.modelURL)
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        if resume.offset > 0, let validator = resume.validator {
+            request.setValue("bytes=\(resume.offset)-", forHTTPHeaderField: "Range")
+            request.setValue(validator, forHTTPHeaderField: "If-Range")
+            Self.log("INFO", "Resuming model download at byte \(resume.offset)")
         }
 
-        task.priority = URLSessionTask.highPriority
+        let task = session.dataTask(with: request)
         task.resume()
-        self.downloadTask = task
+        self.dataTask = task
+    }
+
+    private func handleProgress(id: UUID, written: Int64, total: Int64) {
+        guard id == activeDownloadID, state == .downloading else { return }
+        if written > bytesWritten {
+            // Real progress means the connection works again: restart the retry budget.
+            retryAttempt = 0
+            retryCount = 0
+        }
+        bytesWritten = written
+        if total > 0 { totalBytes = total }
+    }
+
+    private func handleFinish(id: UUID, outcome: PartialDownloadDelegate.Outcome) {
+        guard id == activeDownloadID, state == .downloading else { return }
+        activeDownloadID = nil
+        dataTask = nil
+        session?.finishTasksAndInvalidate()
+        session = nil
+
+        switch outcome {
+        case .completed:
+            Self.log("INFO", "Model download finished and saved to \(Self.modelFileURL.path)")
+            canResume = false
+            retryAttempt = 0
+            retryCount = 0
+            state = .ready
+        case .restartFromScratch:
+            Self.log("WARN", "Server rejected the resume request; restarting download from the beginning.")
+            Self.discardPartialDownload()
+            bytesWritten = 0
+            totalBytes = 0
+            canResume = false
+            state = .idle
+            startDownload()
+        case .failed(let reason):
+            // The partial file is intentionally kept so the retry continues where it stopped.
+            canResume = Self.partialBytesOnDisk() > 0
+            Self.log("WARN", "Download interrupted: \(reason). Keeping \(Self.partialBytesOnDisk()) bytes for resume.")
+            state = .failed("Network connection lost. Automatic retry is scheduled.")
+            scheduleRetry()
+        }
     }
 
     private func scheduleRetry() {
@@ -241,7 +347,7 @@ final class ModelDownloader: NSObject, ObservableObject {
         retryAttempt += 1
         retryCount = retryAttempt
 
-        let delay = min(10.0 + Double(retryAttempt) * 10.0, 45.0)
+        let delay = min(5.0 + Double(retryAttempt) * 5.0, 30.0)
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now() + delay)
         timer.setEventHandler { [weak self] in
@@ -264,8 +370,8 @@ final class ModelDownloader: NSObject, ObservableObject {
             for url in files where FileManager.default.fileExists(atPath: url.path) {
                 try FileManager.default.removeItem(at: url)
             }
+            Self.discardPartialDownload()
 
-            resumeData = nil
             canResume = false
             updateAvailable = false
             bytesWritten = 0
@@ -277,15 +383,14 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     func cancel() {
-        downloadTask?.cancel(byProducingResumeData: { [weak self] data in
-            Task { @MainActor in
-                self?.resumeData = data
-                self?.canResume = data != nil
-            }
-        })
-        downloadTask = nil
+        // The partial file stays on disk, so a later start resumes from it.
+        activeDownloadID = nil
+        cancelRetryTimer()
+        dataTask?.cancel()
+        dataTask = nil
         session?.invalidateAndCancel()
         session = nil
+        canResume = Self.partialBytesOnDisk() > 0
         if state == .downloading {
             state = .idle
         }
@@ -343,105 +448,162 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 }
 
-extension ModelDownloader: URLSessionTaskDelegate {
+/// Streams the response body straight into `model.gguf.part` (appending on resume).
+/// All callbacks run on the session's serial delegate queue, so no locking is needed.
+private final class PartialDownloadDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    enum Outcome {
+        case completed
+        case restartFromScratch
+        case failed(String)
+    }
 
-    nonisolated func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didCompleteWithError error: Error?
+    private let requestedOffset: Int64
+    private let onProgress: @Sendable (Int64, Int64) -> Void
+    private let onFinish: @Sendable (Outcome) -> Void
+
+    private var handle: FileHandle?
+    private var written: Int64
+    private var total: Int64 = 0
+    private var lastReported: Int64 = 0
+    private var failure: String?
+    private var rangeRejected = false
+
+    init(
+        requestedOffset: Int64,
+        onProgress: @escaping @Sendable (Int64, Int64) -> Void,
+        onFinish: @escaping @Sendable (Outcome) -> Void
     ) {
-        guard let error else { return }
+        self.requestedOffset = requestedOffset
+        self.written = requestedOffset
+        self.onProgress = onProgress
+        self.onFinish = onFinish
+    }
 
-        Task { @MainActor in
-            guard self.state == .downloading else { return }
+    func urlSession(
+        _ session: URLSession,
+        dataTask: URLSessionDataTask,
+        didReceive response: URLResponse,
+        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
+    ) {
+        guard let http = response as? HTTPURLResponse else {
+            failure = "Invalid server response."
+            completionHandler(.cancel)
+            return
+        }
 
-            if let resume = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data {
-                self.resumeData = resume
-                self.canResume = true
-                let message = "Network connection lost. Automatic retry is scheduled."
-                Self.log("WARN", "\(message) (resumeData: \(resume.count) bytes)")
-                self.state = .failed(message)
-                self.scheduleRetry()
+        do {
+            switch http.statusCode {
+            case 206:
+                guard requestedOffset > 0,
+                      let range = Self.parseContentRange(http.value(forHTTPHeaderField: "Content-Range")),
+                      range.start == requestedOffset else {
+                    failure = "Server returned an unexpected byte range."
+                    rangeRejected = requestedOffset > 0
+                    completionHandler(.cancel)
+                    return
+                }
+                total = range.total
+                written = requestedOffset
+                try openHandle(truncatingTo: requestedOffset)
+            case 200:
+                // Fresh download, or the remote file changed so the server ignored If-Range.
+                total = http.expectedContentLength > 0 ? http.expectedContentLength : 0
+                written = 0
+                lastReported = 0
+                try openHandle(truncatingTo: 0)
+                let validator = http.value(forHTTPHeaderField: "ETag") ?? http.value(forHTTPHeaderField: "Last-Modified")
+                if let validator {
+                    try validator.write(to: ModelDownloader.partialValidatorFileURL, atomically: true, encoding: .utf8)
+                } else {
+                    try? FileManager.default.removeItem(at: ModelDownloader.partialValidatorFileURL)
+                }
+            case 416:
+                rangeRejected = requestedOffset > 0
+                failure = "Server returned HTTP 416."
+                completionHandler(.cancel)
+                return
+            default:
+                failure = "Server returned HTTP \(http.statusCode)."
+                completionHandler(.cancel)
                 return
             }
-
-            self.resumeData = nil
-            self.canResume = false
-            let message = error.localizedDescription
-            Self.log("ERROR", "Download task failed: \(message)")
-            self.state = .failed(message)
-            self.scheduleRetry()
+        } catch {
+            failure = "Could not write the model file: \(error.localizedDescription)"
+            completionHandler(.cancel)
+            return
         }
+
+        onProgress(written, total)
+        completionHandler(.allow)
     }
-}
 
-extension ModelDownloader: URLSessionDownloadDelegate {
-
-    nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        // URLSession deletes `location` as soon as this method returns, so the file
-        // must be moved here, synchronously. Only the state update hops to the main actor.
-        var failure: String?
-        if let http = downloadTask.response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            failure = "Server returned HTTP \(http.statusCode)."
-        } else {
-            do {
-                try Self.persistDownloadedFile(at: location)
-            } catch {
-                failure = "Could not save the model: \(error.localizedDescription)"
-            }
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard let handle else { return }
+        do {
+            try handle.write(contentsOf: data)
+        } catch {
+            failure = "Could not write the model file: \(error.localizedDescription)"
+            dataTask.cancel()
+            return
         }
-        let failureMessage = failure
-        let tempPath = location.path
-
-        Task { @MainActor in
-            if let failureMessage {
-                Self.log("ERROR", "\(failureMessage) Temp URL: \(tempPath)")
-                self.resumeData = nil
-                self.canResume = false
-                self.state = .failed(failureMessage)
-                self.scheduleRetry()
-                return
-            }
-
-            Self.log("INFO", "Model download finished and saved to \(Self.modelFileURL.path)")
-            self.resumeData = nil
-            self.canResume = false
-            self.retryAttempt = 0
-            self.retryCount = 0
-            self.state = .ready
+        written += Int64(data.count)
+        if written - lastReported >= 262_144 {
+            lastReported = written
+            onProgress(written, total)
         }
     }
 
-    nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        Task { @MainActor in
-            self.bytesWritten = totalBytesWritten
-            if totalBytesExpectedToWrite > 0 {
-                self.totalBytes = totalBytesExpectedToWrite
-            }
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        try? handle?.synchronize()
+        try? handle?.close()
+        handle = nil
+
+        if rangeRejected {
+            onFinish(.restartFromScratch)
+            return
+        }
+        if let failure {
+            onFinish(.failed(failure))
+            return
+        }
+        if let error {
+            onFinish(.failed(error.localizedDescription))
+            return
+        }
+        if total > 0 && written != total {
+            onFinish(.failed("Download ended early (\(written) of \(total) bytes)."))
+            return
+        }
+
+        onProgress(written, total)
+        do {
+            try ModelDownloader.persistDownloadedFile(at: ModelDownloader.partialModelFileURL)
+            try? FileManager.default.removeItem(at: ModelDownloader.partialValidatorFileURL)
+            onFinish(.completed)
+        } catch {
+            ModelDownloader.discardPartialDownload()
+            onFinish(.failed("Could not save the model: \(error.localizedDescription)"))
         }
     }
 
-    nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didResumeAtOffset fileOffset: Int64,
-        expectedTotalBytes: Int64
-    ) {
-        Task { @MainActor in
-            self.bytesWritten = fileOffset
-            if expectedTotalBytes > 0 {
-                self.totalBytes = expectedTotalBytes
-            }
+    private func openHandle(truncatingTo offset: Int64) throws {
+        let fm = FileManager.default
+        let url = ModelDownloader.partialModelFileURL
+        if !fm.fileExists(atPath: url.path) {
+            fm.createFile(atPath: url.path, contents: nil)
         }
+        let file = try FileHandle(forWritingTo: url)
+        try file.truncate(atOffset: UInt64(offset))
+        try file.seek(toOffset: UInt64(offset))
+        handle = file
+    }
+
+    /// Parses `bytes <start>-<end>/<total>`.
+    private static func parseContentRange(_ header: String?) -> (start: Int64, total: Int64)? {
+        guard let header else { return nil }
+        let parts = header.replacingOccurrences(of: "bytes ", with: "").split(separator: "/")
+        guard parts.count == 2,
+              let start = parts[0].split(separator: "-").first.flatMap({ Int64($0) }) else { return nil }
+        return (start, Int64(parts[1]) ?? 0)
     }
 }

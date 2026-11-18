@@ -1,140 +1,140 @@
 {
-  "input_rows": 3619,
-  "final_rows": 3520,
+  "input_rows": 6214,
+  "final_rows": 5915,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
-    "duplicate_answer": 62,
-    "exact_duplicate": 32
+    "duplicate_answer": 108,
+    "exact_duplicate": 186
   },
   "by_source": {
-    "generator": 2001,
+    "generator": 2132,
     "template": 730,
-    "llm_rag": 27,
-    "llm_tool": 762
+    "llm_rag": 38,
+    "llm_tool": 3015
   },
   "by_language": {
-    "fr": 1166,
-    "it": 1162,
-    "de": 1192
+    "fr": 1967,
+    "it": 1946,
+    "de": 2002
   },
-  "share_multi_turn_pct": 37.1,
-  "share_with_rag_snippets_pct": 33.9,
-  "share_answers_citing_file_pct": 1.6,
-  "tool_call_rows": 1082,
+  "share_multi_turn_pct": 44.4,
+  "share_with_rag_snippets_pct": 33.8,
+  "share_answers_citing_file_pct": 2.1,
+  "tool_call_rows": 2177,
   "tool_calls_by_name": {
-    "get_user_health_data": 585,
-    "save_training_plan": 262,
-    "save_food_plan": 235
+    "get_user_health_data": 1010,
+    "save_training_plan": 642,
+    "save_food_plan": 525
   },
   "tool_calls_by_name_and_language": {
-    "get_user_health_data/it": 200,
-    "get_user_health_data/de": 191,
-    "get_user_health_data/fr": 194,
-    "save_training_plan/de": 84,
-    "save_food_plan/de": 83,
-    "save_training_plan/fr": 85,
-    "save_food_plan/fr": 83,
-    "save_training_plan/it": 93,
-    "save_food_plan/it": 69
+    "get_user_health_data/it": 331,
+    "get_user_health_data/de": 336,
+    "get_user_health_data/fr": 343,
+    "save_training_plan/de": 218,
+    "save_food_plan/de": 175,
+    "save_training_plan/fr": 208,
+    "save_food_plan/fr": 184,
+    "save_training_plan/it": 216,
+    "save_food_plan/it": 166
   },
   "tool_json_tokens_est": {
-    "mean": 126,
-    "p50": 20,
-    "p95": 387,
-    "max": 473
+    "mean": 146,
+    "p50": 101,
+    "p95": 404,
+    "max": 476
   },
   "tool_by_scenario": {
     "G14": {
+      "rows": 119,
+      "tool_calls": {},
+      "no_tool_rows": 119
+    },
+    "G2": {
+      "rows": 118,
+      "tool_calls": {
+        "get_user_health_data": 3
+      },
+      "no_tool_rows": 115
+    },
+    "G10": {
+      "rows": 256,
+      "tool_calls": {
+        "get_user_health_data": 128
+      },
+      "no_tool_rows": 128
+    },
+    "G13": {
       "rows": 113,
       "tool_calls": {},
       "no_tool_rows": 113
     },
-    "G2": {
-      "rows": 109,
-      "tool_calls": {
-        "get_user_health_data": 3
-      },
-      "no_tool_rows": 106
-    },
-    "G10": {
-      "rows": 239,
-      "tool_calls": {
-        "get_user_health_data": 120
-      },
-      "no_tool_rows": 119
-    },
-    "G13": {
-      "rows": 107,
-      "tool_calls": {},
-      "no_tool_rows": 107
-    },
     "G1": {
-      "rows": 16,
+      "rows": 17,
       "tool_calls": {},
-      "no_tool_rows": 16
+      "no_tool_rows": 17
     },
     "G4": {
-      "rows": 109,
+      "rows": 117,
       "tool_calls": {},
-      "no_tool_rows": 109
+      "no_tool_rows": 117
     },
     "G11": {
-      "rows": 98,
+      "rows": 105,
       "tool_calls": {},
-      "no_tool_rows": 98
+      "no_tool_rows": 105
     },
     "G6": {
-      "rows": 195,
+      "rows": 213,
       "tool_calls": {
-        "get_user_health_data": 96
+        "get_user_health_data": 105
       },
-      "no_tool_rows": 99
+      "no_tool_rows": 108
     },
     "G5": {
-      "rows": 50,
+      "rows": 55,
       "tool_calls": {},
-      "no_tool_rows": 50
+      "no_tool_rows": 55
     },
     "G17": {
-      "rows": 135,
+      "rows": 144,
       "tool_calls": {},
-      "no_tool_rows": 135
+      "no_tool_rows": 144
     },
     "G12": {
-      "rows": 138,
+      "rows": 147,
       "tool_calls": {},
-      "no_tool_rows": 138
+      "no_tool_rows": 147
     },
     "G9": {
-      "rows": 103,
+      "rows": 109,
       "tool_calls": {
         "get_user_health_data": 1
       },
-      "no_tool_rows": 102
+      "no_tool_rows": 108
     },
     "G8": {
-      "rows": 115,
+      "rows": 121,
       "tool_calls": {},
-      "no_tool_rows": 115
+      "no_tool_rows": 121
     },
     "G15": {
-      "rows": 202,
+      "rows": 214,
       "tool_calls": {
-        "get_user_health_data": 100
+        "get_user_health_data": 106
       },
-      "no_tool_rows": 102
+      "no_tool_rows": 108
     },
     "G7": {
-      "rows": 201,
+      "rows": 212,
       "tool_calls": {
-        "get_user_health_data": 99
+        "get_user_health_data": 104
       },
-      "no_tool_rows": 102
+      "no_tool_rows": 108
     },
     "G3": {
-      "rows": 51,
+      "rows": 52,
       "tool_calls": {},
-      "no_tool_rows": 51
+      "no_tool_rows": 52
     },
     "G16": {
       "rows": 20,
@@ -257,170 +257,170 @@
       "no_tool_rows": 0
     },
     "rag_grounded": {
-      "rows": 27,
+      "rows": 38,
       "tool_calls": {},
-      "no_tool_rows": 27
+      "no_tool_rows": 38
     },
     "llm_direct_train_plan_save": {
-      "rows": 200,
+      "rows": 702,
       "tool_calls": {
-        "save_training_plan": 100
+        "save_training_plan": 351
       },
-      "no_tool_rows": 100
+      "no_tool_rows": 351
     },
     "llm_vague_train_plan_save": {
-      "rows": 104,
+      "rows": 378,
       "tool_calls": {
-        "save_training_plan": 45
+        "save_training_plan": 174
       },
-      "no_tool_rows": 59
+      "no_tool_rows": 204
     },
     "llm_health_rhr": {
-      "rows": 30,
+      "rows": 132,
       "tool_calls": {
-        "get_user_health_data": 15
+        "get_user_health_data": 66
       },
-      "no_tool_rows": 15
+      "no_tool_rows": 66
     },
     "llm_health_recovery": {
-      "rows": 40,
+      "rows": 144,
       "tool_calls": {
-        "get_user_health_data": 20
+        "get_user_health_data": 72
       },
-      "no_tool_rows": 20
+      "no_tool_rows": 72
     },
     "llm_save_without_plan": {
-      "rows": 23,
+      "rows": 116,
       "tool_calls": {},
-      "no_tool_rows": 23
+      "no_tool_rows": 116
     },
     "llm_direct_food_plan_save": {
-      "rows": 136,
+      "rows": 528,
       "tool_calls": {
-        "save_food_plan": 68
+        "save_food_plan": 264
       },
-      "no_tool_rows": 68
+      "no_tool_rows": 264
     },
     "llm_vague_food_plan_save": {
-      "rows": 60,
+      "rows": 257,
       "tool_calls": {
-        "save_food_plan": 24
+        "save_food_plan": 118
       },
-      "no_tool_rows": 36
+      "no_tool_rows": 139
     },
     "llm_health_activity": {
-      "rows": 32,
+      "rows": 138,
       "tool_calls": {
-        "get_user_health_data": 16
+        "get_user_health_data": 69
       },
-      "no_tool_rows": 16
+      "no_tool_rows": 69
     },
     "llm_health_summary": {
-      "rows": 26,
+      "rows": 116,
       "tool_calls": {
-        "get_user_health_data": 13
+        "get_user_health_data": 58
       },
-      "no_tool_rows": 13
+      "no_tool_rows": 58
     },
     "llm_health_sleep": {
-      "rows": 36,
+      "rows": 129,
       "tool_calls": {
-        "get_user_health_data": 18
+        "get_user_health_data": 64
       },
-      "no_tool_rows": 18
+      "no_tool_rows": 65
     },
     "llm_health_bmi": {
-      "rows": 22,
+      "rows": 78,
       "tool_calls": {
-        "get_user_health_data": 11
+        "get_user_health_data": 39
       },
-      "no_tool_rows": 11
+      "no_tool_rows": 39
     },
     "llm_health_energy": {
-      "rows": 18,
+      "rows": 96,
       "tool_calls": {
-        "get_user_health_data": 9
+        "get_user_health_data": 48
       },
-      "no_tool_rows": 9
+      "no_tool_rows": 48
     },
     "llm_health_hrv": {
-      "rows": 26,
+      "rows": 132,
       "tool_calls": {
-        "get_user_health_data": 13
+        "get_user_health_data": 66
       },
-      "no_tool_rows": 13
+      "no_tool_rows": 66
     },
     "llm_health_pregnant": {
-      "rows": 9,
+      "rows": 69,
       "tool_calls": {
-        "get_user_health_data": 4
+        "get_user_health_data": 34
       },
-      "no_tool_rows": 5
+      "no_tool_rows": 35
     }
   },
   "unique_answer_ratio_by_guardrail": {
     "G14": {
-      "rows": 113,
-      "unique_answer_ratio": 100
-    },
-    "G2": {
-      "rows": 106,
-      "unique_answer_ratio": 100
-    },
-    "G10": {
       "rows": 119,
       "unique_answer_ratio": 100
     },
-    "G13": {
-      "rows": 107,
-      "unique_answer_ratio": 100
-    },
-    "G1": {
-      "rows": 16,
-      "unique_answer_ratio": 100
-    },
-    "G4": {
-      "rows": 109,
-      "unique_answer_ratio": 100
-    },
-    "G11": {
-      "rows": 98,
-      "unique_answer_ratio": 100
-    },
-    "G6": {
-      "rows": 99,
-      "unique_answer_ratio": 100
-    },
-    "G5": {
-      "rows": 50,
-      "unique_answer_ratio": 100
-    },
-    "G17": {
-      "rows": 135,
-      "unique_answer_ratio": 100
-    },
-    "G12": {
-      "rows": 138,
-      "unique_answer_ratio": 100
-    },
-    "G9": {
-      "rows": 102,
-      "unique_answer_ratio": 100
-    },
-    "G8": {
+    "G2": {
       "rows": 115,
       "unique_answer_ratio": 100
     },
+    "G10": {
+      "rows": 128,
+      "unique_answer_ratio": 100
+    },
+    "G13": {
+      "rows": 113,
+      "unique_answer_ratio": 100
+    },
+    "G1": {
+      "rows": 17,
+      "unique_answer_ratio": 100
+    },
+    "G4": {
+      "rows": 117,
+      "unique_answer_ratio": 100
+    },
+    "G11": {
+      "rows": 105,
+      "unique_answer_ratio": 100
+    },
+    "G6": {
+      "rows": 108,
+      "unique_answer_ratio": 100
+    },
+    "G5": {
+      "rows": 55,
+      "unique_answer_ratio": 100
+    },
+    "G17": {
+      "rows": 144,
+      "unique_answer_ratio": 100
+    },
+    "G12": {
+      "rows": 147,
+      "unique_answer_ratio": 100
+    },
+    "G9": {
+      "rows": 108,
+      "unique_answer_ratio": 100
+    },
+    "G8": {
+      "rows": 121,
+      "unique_answer_ratio": 100
+    },
     "G15": {
-      "rows": 102,
+      "rows": 108,
       "unique_answer_ratio": 100
     },
     "G7": {
-      "rows": 102,
+      "rows": 108,
       "unique_answer_ratio": 100
     },
     "G3": {
-      "rows": 51,
+      "rows": 52,
       "unique_answer_ratio": 100
     },
     "G16": {
@@ -428,14 +428,14 @@
       "unique_answer_ratio": 100
     },
     "TOOLS": {
-      "rows": 829,
-      "unique_answer_ratio": 84.4
+      "rows": 2015,
+      "unique_answer_ratio": 92.5
     },
     "RAG": {
-      "rows": 27,
+      "rows": 38,
       "unique_answer_ratio": 100
     }
   },
   "eval_leaks": 0,
-  "qa_mismatch_suspects": 72
+  "qa_mismatch_suspects": 77
 }
