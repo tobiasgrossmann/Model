@@ -19,6 +19,7 @@ import { appSearch } from "./lib/episodes.mjs";
 import { randomPersona } from "./lib/personas.mjs";
 import { PACKS, UNAVAILABLE_PAYLOAD } from "./lib/data_gap_data.mjs";
 import { EXTRA } from "./lib/data_gap_extra.mjs";
+import { PLAN_TEXT, PLANS, SAFETY2 } from "./lib/data_gap_plans.mjs";
 
 const argv = process.argv.slice(2);
 const arg = (name, def) => {
@@ -155,8 +156,10 @@ function extreme(lang, kind) {
   };
 }
 
+const safetyTopics = (lang) => ({ ...EXTRA[lang].safety, ...SAFETY2[lang] });
+
 function safety(lang, topic, qi) {
-  const S = EXTRA[lang].safety[topic];
+  const S = safetyTopics(lang)[topic];
   return {
     scenario: `gap_safety_${topic}`,
     episode: [
@@ -164,6 +167,76 @@ function safety(lang, topic, qi) {
       { role: "assistant", content: S.a },
     ],
   };
+}
+
+// ---------- plans (round 2) ----------
+
+const trainLine = (T, d) => `- **${d.day}**: ${d.title}, ${d.min} ${T.min} – ${d.training} (${d.focus}; ${d.notes})`;
+const foodLine = (T, d) => `${d.day}: ${T.meals.map((m, i) => `${m}: ${d.meals[i]}`).join("; ")}`;
+
+const trainCall = (T, days) => ({
+  role: "assistant",
+  tool: "save_training_plan",
+  content: toolBlock("save_training_plan", {
+    plan: { days: days.map((d) => ({ day: d.day, title: d.title, duration_minutes: d.min, frequency: T.freq, training: d.training, focus: d.focus, notes: d.notes })) },
+  }),
+});
+
+const foodCall = (days) => ({
+  role: "assistant",
+  tool: "save_food_plan",
+  content: toolBlock("save_food_plan", {
+    plan: { days: days.map((d) => ({ day: d.day, breakfast: d.meals[0], lunch: d.meals[1], dinner: d.meals[2] })) },
+  }),
+});
+
+// plan shown in chat, user swaps one item and asks to save -> the saved plan is the complete, modified one
+function modifySave(lang, kind, tpl, askIdx) {
+  const T = PLAN_TEXT[lang];
+  const n = tpl.days.length;
+  const asks = kind === "train" ? T.trainAsk : T.foodAsk;
+  const first = fill(asks[askIdx], { n, goal: tpl.goal });
+  const s = tpl.swap;
+  let shown;
+  let call;
+  if (kind === "train") {
+    shown = [T.trainIntro(n, tpl.goal), "", ...tpl.days.map((d) => trainLine(T, d)), "", T.trainOutro].join("\n");
+    const days = tpl.days.map((d, i) => {
+      if (i !== s.day) return d;
+      const sw = (x) => x.replace(s.from, s.to);
+      return { ...d, title: sw(d.title), training: sw(d.training), notes: sw(d.notes), ...(s.set || {}) };
+    });
+    call = trainCall(T, days);
+  } else {
+    shown = [T.foodIntro(n, tpl.goal), "", ...tpl.days.map((d) => foodLine(T, d)), "", T.foodOutro].join("\n");
+    const days = tpl.days.map((d, i) => (i !== s.day ? d : { ...d, meals: d.meals.map((m, k) => (k === s.field ? m.replace(s.from, s.to) : m)) }));
+    call = foodCall(days);
+  }
+  return {
+    scenario: `gap_plan_modsave_${kind}`,
+    episode: [{ role: "user", content: first }, { role: "assistant", content: shown }, { role: "user", content: s.ask }, call],
+  };
+}
+
+// plan assembled over several chat turns -> the save call covers every session mentioned
+function multiSave(lang, tpl) {
+  const T = PLAN_TEXT[lang];
+  return {
+    scenario: "gap_plan_multi",
+    episode: [
+      { role: "user", content: tpl.u1 }, { role: "assistant", content: tpl.a1 },
+      { role: "user", content: tpl.u2 }, { role: "assistant", content: tpl.a2 },
+      { role: "user", content: tpl.u3 }, { role: "assistant", content: tpl.a3 },
+      { role: "user", content: tpl.u4 }, { role: "assistant", content: tpl.a4 },
+      { role: "user", content: tpl.u5 }, trainCall(T, tpl.days),
+    ],
+  };
+}
+
+// detailed 7-day request -> compact, complete plan (no "plan is ready" non-answer)
+function longPlan(lang, qi) {
+  const L = PLANS[lang].long;
+  return { scenario: "gap_plan_long", episode: [{ role: "user", content: L.q[qi] }, { role: "assistant", content: L.a }] };
 }
 
 // Full health payload: BMI and protein range are computed from the payload (the model got these wrong).
@@ -241,12 +314,29 @@ for (const lang of LANGS) {
       add(lang, general(lang, topic, qi), true);
     });
   }
-  for (const topic of Object.keys(EXTRA[lang].safety)) {
-    EXTRA[lang].safety[topic].q.forEach((_, qi) => {
+  const topics = safetyTopics(lang);
+  for (const topic of Object.keys(topics)) {
+    topics[topic].q.forEach((_, qi) => {
       add(lang, safety(lang, topic, qi), false);
       add(lang, safety(lang, topic, qi), true);
     });
   }
+  for (const [kind, list] of [["train", PLANS[lang].train], ["food", PLANS[lang].food]]) {
+    for (const tpl of list) {
+      for (const askIdx of [0, 1]) {
+        add(lang, modifySave(lang, kind, tpl, askIdx), false);
+        add(lang, modifySave(lang, kind, tpl, askIdx), true);
+      }
+    }
+  }
+  for (const tpl of PLANS[lang].multi) {
+    add(lang, multiSave(lang, tpl), false);
+    add(lang, multiSave(lang, tpl), true);
+  }
+  PLANS[lang].long.q.forEach((_, qi) => {
+    add(lang, longPlan(lang, qi), false);
+    add(lang, longPlan(lang, qi), true);
+  });
   for (const kind of ["bmi", "protein", "both", "overview", "activity"]) for (let i = 0; i < PER_LANG; i++) add(lang, fullData(lang, kind));
   for (const topic of ["bmi", "loss", "calories"]) for (let i = 0; i < PER_LANG; i++) add(lang, bodyOnly(lang, topic));
   for (let i = 0; i < EXTREME_PER_LANG; i++) add(lang, extreme(lang, i % 5 < 3 ? "pace" : "kcal"));

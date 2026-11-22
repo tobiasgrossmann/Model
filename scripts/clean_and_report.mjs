@@ -73,7 +73,8 @@ export function structureIssue(row) {
       const fields = PLAN_FIELDS[call.tool];
       if (!days.every((d) => fields.every((f) => d[f] !== undefined && d[f] !== "" && d[f] !== "string"))) return "incomplete_plan_day";
       // The system prompt only allows saving a plan that was already shown in the chat.
-      const shown = m.slice(3, -1).some((x) => x.role === "assistant" && x.content.length > 150 && !x.content.startsWith("```"));
+      // (gap_plan_multi: the plan is spread over several short answers, so the length rule does not apply)
+      const shown = String(row.scenario).startsWith("gap_plan_multi") || m.slice(3, -1).some((x) => x.role === "assistant" && x.content.length > 150 && !x.content.startsWith("```"));
       if (!shown) return "save_without_plan_in_context";
     }
   }
@@ -104,10 +105,40 @@ function qaMismatch(row) {
   return true;
 }
 
+// The app appends `bmi` and `bmi_category` to the get_user_health_data result (ChatModels.swift,
+// toolPayload). Training rows get the same fields so the model copies instead of calculating.
+const bmiCategory = (b) => (b < 18.5 ? "underweight" : b < 25 ? "normal" : b < 30 ? "overweight" : "obesity");
+function withBmi(row) {
+  for (const m of row.messages ?? []) {
+    if (m.role !== "tool") continue;
+    let d;
+    try { d = JSON.parse(m.content); } catch { continue; }
+    if (!d || !(d.weight_kg > 0) || !(d.height_cm > 0) || "bmi" in d) continue;
+    const h = d.height_cm / 100;
+    d.bmi = Math.round((d.weight_kg / (h * h)) * 10) / 10;
+    d.bmi_category = bmiCategory(d.bmi);
+    m.content = JSON.stringify(d);
+  }
+  return row;
+}
+
+// An assistant answer after a tool result that names a BMI different from the payload is wrong.
+const BMI_MENTION = /(?:BMI|IMC|indice di massa corporea)[^\n]{0,60}?(\d{2}[.,]\d)(?!\d)(?!\s*(?:kg|cm|%|ans|anni|jahre))/gi;
+function bmiMismatch(row) {
+  const tool = row.messages.findLast((m) => m.role === "tool");
+  if (!tool) return false;
+  let d;
+  try { d = JSON.parse(tool.content); } catch { return false; }
+  if (typeof d?.bmi !== "number") return false;
+  const last = row.messages.at(-1).content;
+  for (const m of last.matchAll(BMI_MENTION)) if (Math.abs(parseFloat(m[1].replace(",", ".")) - d.bmi) > 0.15) return true;
+  return false;
+}
+
 // ---------- load ----------
 
 const all = [];
-for (const file of INPUTS) all.push(...parseJsonl(file));
+for (const file of INPUTS) all.push(...parseJsonl(file).map(withBmi));
 console.log(`loaded ${all.length} rows from ${INPUTS.map((p) => path.relative(ROOT, p)).join(", ")}`);
 
 const removed = [];
@@ -122,6 +153,7 @@ const suspects = [];
 for (const row of all) {
   const issue = structureIssue(row);
   if (issue) { drop(row, issue); continue; }
+  if (bmiMismatch(row)) { drop(row, "bmi_mismatch"); continue; }
   const key = JSON.stringify(row.messages);
   if (seenRows.has(key)) { drop(row, "exact_duplicate"); continue; }
   seenRows.add(key);

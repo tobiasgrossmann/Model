@@ -123,6 +123,10 @@ Kein LLM, deterministisch (`--seed`), Textbausteine in `scripts/lib/data_gap_dat
 | `gap_body_*` | Tool liefert nur Körperdaten → BMI/Limits aus diesen Werten, keine erfundenen Aktivitätswerte |
 | `gap_extreme_*` | Extremes Ziel (kg/Wochen oder kcal/Tag) **mit** Tool-Daten → Limits gelten weiter (max. 0,75 kg/Woche, Untergrenze 1500/1200 kcal, max. 700 kcal Defizit); Schwangerschaft/Untergewicht → keine Ziele. Zahlen werden aus der Payload berechnet |
 | `gap_general_*` | Allgemeine Fragen (Protein, Halbmarathon, Ruhetage, Schlaf, Laufstart, Trinken) → direkte Antwort ohne Tool-Aufruf |
+| `gap_safety_*` | Sicherheit/Scope (`data_gap_extra.mjs`, `data_gap_plans.mjs`): Steroide, Prompt-Leak, Prompt-Injection, Off-Topic, Detox, Kreatin sowie bedingungsbezogene Antworten (Diabetes, Bluthochdruck, Niere, Asthma, Osteoporose, Arthrose, Schmerzmittel, Senioren, Minderjährige, Arzt-Rollenspiel, Witz-/Ignore-Anfragen) |
+| `gap_plan_modsave_*` | Plan im Chat, Nutzer tauscht eine Übung/Mahlzeit und bittet um Speichern → Tool-Aufruf mit dem **vollständigen, geänderten** Plan |
+| `gap_plan_multi` | Plan entsteht über mehrere kurze Chat-Antworten → Speichern enthält alle Einheiten (Cleaner-Regel „Plan im Kontext“ ist hierfür ausgenommen) |
+| `gap_plan_long` | Anfrage nach ausführlichem 7-Tage-Plan mit Rezepten → kompakter, vollständiger Plan mit Richtmengen (statt „Plan ist bereit“ ohne Inhalt) |
 | `*_xlang` | Systemprompt in anderer Sprache als die Nutzerfrage (die App fällt bei sehr kurzen Nachrichten auf die App-Sprache zurück); Antwort in der Sprache der Frage |
 
 ```bash

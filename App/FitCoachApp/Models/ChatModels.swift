@@ -20,6 +20,25 @@ struct UserHealthData: Codable {
             || stand_hours > 0 || sleep_duration_hours > 0 || hrv_ms > 0 || resting_heart_rate_bpm > 0
     }
 
+    /// BMI rounded to one decimal, or nil without usable height/weight.
+    /// Computed here because the model gets the arithmetic and the category wrong.
+    var bmi: Double? {
+        guard weight_kg > 0, height_cm > 0 else { return nil }
+        let m = height_cm / 100
+        return (weight_kg / (m * m) * 10).rounded() / 10
+    }
+
+    /// WHO category of `bmi` (underweight / normal / overweight / obesity).
+    var bmiCategory: String? {
+        guard let bmi else { return nil }
+        switch bmi {
+        case ..<18.5: return "underweight"
+        case ..<25: return "normal"
+        case ..<30: return "overweight"
+        default: return "obesity"
+        }
+    }
+
     /// JSON handed to the model as the tool result.
     ///
     /// The model was fine-tuned on complete payloads only. Zeros that really mean
@@ -27,24 +46,43 @@ struct UserHealthData: Codable {
     /// - Health data unavailable: an explicit error the model reports honestly.
     /// - Body values only: the empty metrics are left out.
     /// - Otherwise: the full payload.
+    /// `bmi` and `bmi_category` are appended in both data cases (the model copies them).
     func toolPayload(healthDataAvailable: Bool) -> String {
         if !healthDataAvailable {
             return "{\"error\":\"Health data is not available on this device.\"}"
         }
-        struct BodyOnly: Encodable {
-            let age: Int
-            let weight_kg: Double
-            let height_cm: Double
-            let sex: String
-            let pregnancy_status: Bool
+        struct Payload: Encodable {
+            let data: UserHealthData
+            let withActivity: Bool
+
+            enum Key: String, CodingKey {
+                case age, weight_kg, height_cm, sex, pregnancy_status
+                case active_calories_burned, basal_energy_burned, exercise_minutes, stand_hours
+                case sleep_duration_hours, hrv_ms, resting_heart_rate_bpm
+                case bmi, bmi_category
+            }
+
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: Key.self)
+                try c.encode(data.age, forKey: .age)
+                try c.encode(data.weight_kg, forKey: .weight_kg)
+                try c.encode(data.height_cm, forKey: .height_cm)
+                try c.encode(data.sex, forKey: .sex)
+                try c.encode(data.pregnancy_status, forKey: .pregnancy_status)
+                if withActivity {
+                    try c.encode(data.active_calories_burned, forKey: .active_calories_burned)
+                    try c.encode(data.basal_energy_burned, forKey: .basal_energy_burned)
+                    try c.encode(data.exercise_minutes, forKey: .exercise_minutes)
+                    try c.encode(data.stand_hours, forKey: .stand_hours)
+                    try c.encode(data.sleep_duration_hours, forKey: .sleep_duration_hours)
+                    try c.encode(data.hrv_ms, forKey: .hrv_ms)
+                    try c.encode(data.resting_heart_rate_bpm, forKey: .resting_heart_rate_bpm)
+                }
+                try c.encodeIfPresent(data.bmi, forKey: .bmi)
+                try c.encodeIfPresent(data.bmiCategory, forKey: .bmi_category)
+            }
         }
-        let encoder = JSONEncoder()
-        let json: Data?
-        if hasActivityMetrics {
-            json = try? encoder.encode(self)
-        } else {
-            json = try? encoder.encode(BodyOnly(age: age, weight_kg: weight_kg, height_cm: height_cm, sex: sex, pregnancy_status: pregnancy_status))
-        }
+        let json = try? JSONEncoder().encode(Payload(data: self, withActivity: hasActivityMetrics))
         return json.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
 }

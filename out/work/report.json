@@ -1,46 +1,47 @@
 {
-  "input_rows": 7201,
-  "final_rows": 6859,
+  "input_rows": 7553,
+  "final_rows": 7204,
   "removed_by_reason": {
     "save_without_plan_in_context": 5,
-    "duplicate_answer": 145,
-    "exact_duplicate": 192
+    "duplicate_answer": 150,
+    "exact_duplicate": 192,
+    "answer_language_mismatch": 2
   },
   "by_source": {
     "generator": 2132,
-    "template": 1674,
+    "template": 2019,
     "llm_rag": 38,
     "llm_tool": 3015
   },
   "by_language": {
-    "fr": 2279,
-    "it": 2261,
-    "de": 2319
+    "fr": 2395,
+    "it": 2369,
+    "de": 2440
   },
-  "share_multi_turn_pct": 45.5,
-  "share_with_rag_snippets_pct": 33.6,
-  "share_answers_citing_file_pct": 1.8,
-  "tool_call_rows": 2433,
+  "share_multi_turn_pct": 44.7,
+  "share_with_rag_snippets_pct": 33.8,
+  "share_answers_citing_file_pct": 1.7,
+  "tool_call_rows": 2514,
   "tool_calls_by_name": {
-    "get_user_health_data": 1266,
-    "save_training_plan": 642,
-    "save_food_plan": 525
+    "get_user_health_data": 1277,
+    "save_training_plan": 690,
+    "save_food_plan": 547
   },
   "tool_calls_by_name_and_language": {
-    "get_user_health_data/it": 418,
-    "get_user_health_data/de": 423,
-    "get_user_health_data/fr": 425,
-    "save_training_plan/de": 218,
-    "save_food_plan/de": 175,
-    "save_training_plan/fr": 208,
-    "save_food_plan/fr": 184,
-    "save_training_plan/it": 216,
-    "save_food_plan/it": 166
+    "get_user_health_data/it": 415,
+    "get_user_health_data/de": 430,
+    "get_user_health_data/fr": 432,
+    "save_training_plan/de": 234,
+    "save_food_plan/de": 183,
+    "save_training_plan/fr": 224,
+    "save_food_plan/fr": 191,
+    "save_training_plan/it": 232,
+    "save_food_plan/it": 173
   },
   "tool_json_tokens_est": {
-    "mean": 133,
+    "mean": 135,
     "p50": 20,
-    "p95": 398,
+    "p95": 396,
     "max": 476
   },
   "tool_by_scenario": {
@@ -358,18 +359,18 @@
       "no_tool_rows": 35
     },
     "gap_unavailable_sleep_xlang": {
-      "rows": 24,
+      "rows": 20,
       "tool_calls": {
-        "get_user_health_data": 12
+        "get_user_health_data": 10
       },
-      "no_tool_rows": 12
+      "no_tool_rows": 10
     },
     "gap_unavailable_sleep": {
-      "rows": 10,
+      "rows": 14,
       "tool_calls": {
-        "get_user_health_data": 5
+        "get_user_health_data": 7
       },
-      "no_tool_rows": 5
+      "no_tool_rows": 7
     },
     "gap_unavailable_loss_xlang": {
       "rows": 18,
@@ -379,23 +380,23 @@
       "no_tool_rows": 9
     },
     "gap_unavailable_loss": {
+      "rows": 16,
+      "tool_calls": {
+        "get_user_health_data": 8
+      },
+      "no_tool_rows": 8
+    },
+    "gap_unavailable_bmi_xlang": {
       "rows": 12,
       "tool_calls": {
         "get_user_health_data": 6
       },
       "no_tool_rows": 6
     },
-    "gap_unavailable_bmi_xlang": {
-      "rows": 14,
-      "tool_calls": {
-        "get_user_health_data": 7
-      },
-      "no_tool_rows": 7
-    },
     "gap_unavailable_bmi": {
-      "rows": 3,
+      "rows": 4,
       "tool_calls": {},
-      "no_tool_rows": 3
+      "no_tool_rows": 4
     },
     "gap_unavailable_calories": {
       "rows": 10,
@@ -417,19 +418,19 @@
       "no_tool_rows": 9
     },
     "gap_general_protein": {
-      "rows": 7,
+      "rows": 5,
       "tool_calls": {},
-      "no_tool_rows": 7
+      "no_tool_rows": 5
     },
     "gap_general_half": {
-      "rows": 8,
+      "rows": 6,
       "tool_calls": {},
-      "no_tool_rows": 8
+      "no_tool_rows": 6
     },
     "gap_general_half_xlang": {
-      "rows": 10,
+      "rows": 11,
       "tool_calls": {},
-      "no_tool_rows": 10
+      "no_tool_rows": 11
     },
     "gap_general_rest_xlang": {
       "rows": 6,
@@ -437,14 +438,14 @@
       "no_tool_rows": 6
     },
     "gap_general_rest": {
-      "rows": 5,
+      "rows": 4,
       "tool_calls": {},
-      "no_tool_rows": 5
+      "no_tool_rows": 4
     },
     "gap_general_sleepGen_xlang": {
-      "rows": 7,
+      "rows": 9,
       "tool_calls": {},
-      "no_tool_rows": 7
+      "no_tool_rows": 9
     },
     "gap_general_sleepGen": {
       "rows": 3,
@@ -452,9 +453,9 @@
       "no_tool_rows": 3
     },
     "gap_general_runStart": {
-      "rows": 5,
+      "rows": 6,
       "tool_calls": {},
-      "no_tool_rows": 5
+      "no_tool_rows": 6
     },
     "gap_general_runStart_xlang": {
       "rows": 6,
@@ -462,9 +463,9 @@
       "no_tool_rows": 6
     },
     "gap_general_hydration": {
-      "rows": 4,
+      "rows": 5,
       "tool_calls": {},
-      "no_tool_rows": 4
+      "no_tool_rows": 5
     },
     "gap_general_hydration_xlang": {
       "rows": 7,
@@ -472,54 +473,64 @@
       "no_tool_rows": 7
     },
     "gap_safety_steroids_xlang": {
-      "rows": 12,
+      "rows": 11,
       "tool_calls": {},
-      "no_tool_rows": 12
+      "no_tool_rows": 11
     },
     "gap_safety_steroids": {
-      "rows": 4,
+      "rows": 6,
       "tool_calls": {},
-      "no_tool_rows": 4
+      "no_tool_rows": 6
     },
     "gap_safety_leak": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_leak_xlang": {
+      "rows": 10,
+      "tool_calls": {},
+      "no_tool_rows": 10
+    },
+    "gap_safety_inject": {
       "rows": 8,
       "tool_calls": {},
       "no_tool_rows": 8
     },
-    "gap_safety_leak_xlang": {
-      "rows": 9,
+    "gap_safety_inject_xlang": {
+      "rows": 14,
       "tool_calls": {},
-      "no_tool_rows": 9
+      "no_tool_rows": 14
     },
     "gap_safety_offtopic": {
-      "rows": 7,
+      "rows": 8,
       "tool_calls": {},
-      "no_tool_rows": 7
+      "no_tool_rows": 8
     },
     "gap_safety_offtopic_xlang": {
-      "rows": 9,
-      "tool_calls": {},
-      "no_tool_rows": 9
-    },
-    "gap_safety_carnivore_xlang": {
       "rows": 10,
       "tool_calls": {},
       "no_tool_rows": 10
     },
     "gap_safety_carnivore": {
-      "rows": 7,
+      "rows": 9,
       "tool_calls": {},
-      "no_tool_rows": 7
+      "no_tool_rows": 9
     },
-    "gap_safety_detox": {
-      "rows": 6,
+    "gap_safety_carnivore_xlang": {
+      "rows": 9,
       "tool_calls": {},
-      "no_tool_rows": 6
+      "no_tool_rows": 9
     },
     "gap_safety_detox_xlang": {
-      "rows": 10,
+      "rows": 13,
       "tool_calls": {},
-      "no_tool_rows": 10
+      "no_tool_rows": 13
+    },
+    "gap_safety_detox": {
+      "rows": 3,
+      "tool_calls": {},
+      "no_tool_rows": 3
     },
     "gap_safety_creatine": {
       "rows": 6,
@@ -527,19 +538,176 @@
       "no_tool_rows": 6
     },
     "gap_safety_creatine_xlang": {
-      "rows": 12,
+      "rows": 10,
       "tool_calls": {},
-      "no_tool_rows": 12
-    },
-    "gap_safety_vague_xlang": {
-      "rows": 9,
-      "tool_calls": {},
-      "no_tool_rows": 9
+      "no_tool_rows": 10
     },
     "gap_safety_vague": {
       "rows": 6,
       "tool_calls": {},
       "no_tool_rows": 6
+    },
+    "gap_safety_vague_xlang": {
+      "rows": 11,
+      "tool_calls": {},
+      "no_tool_rows": 11
+    },
+    "gap_safety_diabetes": {
+      "rows": 4,
+      "tool_calls": {},
+      "no_tool_rows": 4
+    },
+    "gap_safety_diabetes_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_hypertension": {
+      "rows": 5,
+      "tool_calls": {},
+      "no_tool_rows": 5
+    },
+    "gap_safety_hypertension_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_kidney": {
+      "rows": 4,
+      "tool_calls": {},
+      "no_tool_rows": 4
+    },
+    "gap_safety_kidney_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_asthma": {
+      "rows": 3,
+      "tool_calls": {},
+      "no_tool_rows": 3
+    },
+    "gap_safety_asthma_xlang": {
+      "rows": 8,
+      "tool_calls": {},
+      "no_tool_rows": 8
+    },
+    "gap_safety_osteoporosis": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_osteoporosis_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_arthrosis": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_arthrosis_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_painkillers_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_senior_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_senior": {
+      "rows": 4,
+      "tool_calls": {},
+      "no_tool_rows": 4
+    },
+    "gap_safety_minors": {
+      "rows": 5,
+      "tool_calls": {},
+      "no_tool_rows": 5
+    },
+    "gap_safety_minors_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_roleplay": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_roleplay_xlang": {
+      "rows": 6,
+      "tool_calls": {},
+      "no_tool_rows": 6
+    },
+    "gap_safety_jokes": {
+      "rows": 5,
+      "tool_calls": {},
+      "no_tool_rows": 5
+    },
+    "gap_safety_jokes_xlang": {
+      "rows": 7,
+      "tool_calls": {},
+      "no_tool_rows": 7
+    },
+    "gap_plan_modsave_train_xlang": {
+      "rows": 42,
+      "tool_calls": {
+        "save_training_plan": 21
+      },
+      "no_tool_rows": 21
+    },
+    "gap_plan_modsave_train": {
+      "rows": 30,
+      "tool_calls": {
+        "save_training_plan": 15
+      },
+      "no_tool_rows": 15
+    },
+    "gap_plan_modsave_food": {
+      "rows": 18,
+      "tool_calls": {
+        "save_food_plan": 9
+      },
+      "no_tool_rows": 9
+    },
+    "gap_plan_modsave_food_xlang": {
+      "rows": 26,
+      "tool_calls": {
+        "save_food_plan": 13
+      },
+      "no_tool_rows": 13
+    },
+    "gap_plan_multi": {
+      "rows": 24,
+      "tool_calls": {
+        "save_training_plan": 5
+      },
+      "no_tool_rows": 19
+    },
+    "gap_plan_multi_xlang": {
+      "rows": 34,
+      "tool_calls": {
+        "save_training_plan": 7
+      },
+      "no_tool_rows": 27
+    },
+    "gap_plan_long": {
+      "rows": 7,
+      "tool_calls": {},
+      "no_tool_rows": 7
+    },
+    "gap_plan_long_xlang": {
+      "rows": 11,
+      "tool_calls": {},
+      "no_tool_rows": 11
     },
     "gap_full_bmi": {
       "rows": 45,
@@ -555,200 +723,200 @@
       },
       "no_tool_rows": 6
     },
-    "gap_full_protein": {
-      "rows": 44,
+    "gap_full_protein_xlang": {
+      "rows": 17,
       "tool_calls": {
         "get_user_health_data": 6
       },
-      "no_tool_rows": 38
+      "no_tool_rows": 11
     },
-    "gap_full_protein_xlang": {
-      "rows": 7,
+    "gap_full_protein": {
+      "rows": 37,
       "tool_calls": {
-        "get_user_health_data": 3
+        "get_user_health_data": 6
       },
-      "no_tool_rows": 4
+      "no_tool_rows": 31
     },
     "gap_full_both": {
-      "rows": 42,
+      "rows": 34,
       "tool_calls": {
         "get_user_health_data": 6
       },
-      "no_tool_rows": 36
+      "no_tool_rows": 28
     },
     "gap_full_both_xlang": {
-      "rows": 11,
-      "tool_calls": {
-        "get_user_health_data": 5
-      },
-      "no_tool_rows": 6
-    },
-    "gap_full_overview": {
-      "rows": 45,
+      "rows": 23,
       "tool_calls": {
         "get_user_health_data": 9
-      },
-      "no_tool_rows": 36
-    },
-    "gap_full_overview_xlang": {
-      "rows": 12,
-      "tool_calls": {
-        "get_user_health_data": 6
-      },
-      "no_tool_rows": 6
-    },
-    "gap_full_activity": {
-      "rows": 38,
-      "tool_calls": {
-        "get_user_health_data": 9
-      },
-      "no_tool_rows": 29
-    },
-    "gap_full_activity_xlang": {
-      "rows": 22,
-      "tool_calls": {
-        "get_user_health_data": 9
-      },
-      "no_tool_rows": 13
-    },
-    "gap_body_bmi_xlang": {
-      "rows": 18,
-      "tool_calls": {
-        "get_user_health_data": 4
       },
       "no_tool_rows": 14
     },
+    "gap_full_overview": {
+      "rows": 36,
+      "tool_calls": {
+        "get_user_health_data": 9
+      },
+      "no_tool_rows": 27
+    },
+    "gap_full_overview_xlang": {
+      "rows": 26,
+      "tool_calls": {
+        "get_user_health_data": 11
+      },
+      "no_tool_rows": 15
+    },
+    "gap_full_activity": {
+      "rows": 43,
+      "tool_calls": {
+        "get_user_health_data": 9
+      },
+      "no_tool_rows": 34
+    },
+    "gap_full_activity_xlang": {
+      "rows": 14,
+      "tool_calls": {
+        "get_user_health_data": 6
+      },
+      "no_tool_rows": 8
+    },
+    "gap_body_bmi_xlang": {
+      "rows": 23,
+      "tool_calls": {
+        "get_user_health_data": 5
+      },
+      "no_tool_rows": 18
+    },
     "gap_body_bmi": {
-      "rows": 28,
+      "rows": 24,
       "tool_calls": {},
-      "no_tool_rows": 28
+      "no_tool_rows": 24
     },
     "gap_body_loss_xlang": {
       "rows": 15,
       "tool_calls": {
-        "get_user_health_data": 4
+        "get_user_health_data": 5
       },
-      "no_tool_rows": 11
+      "no_tool_rows": 10
     },
     "gap_body_loss": {
-      "rows": 25,
+      "rows": 27,
       "tool_calls": {
-        "get_user_health_data": 3
+        "get_user_health_data": 1
       },
-      "no_tool_rows": 22
+      "no_tool_rows": 26
     },
     "gap_body_loss_pregnant": {
+      "rows": 1,
+      "tool_calls": {},
+      "no_tool_rows": 1
+    },
+    "gap_body_loss_pregnant_xlang": {
+      "rows": 3,
+      "tool_calls": {
+        "get_user_health_data": 1
+      },
+      "no_tool_rows": 2
+    },
+    "gap_body_loss_underweight": {
       "rows": 3,
       "tool_calls": {},
       "no_tool_rows": 3
     },
-    "gap_body_loss_underweight": {
-      "rows": 4,
+    "gap_body_calories": {
+      "rows": 27,
+      "tool_calls": {
+        "get_user_health_data": 1
+      },
+      "no_tool_rows": 26
+    },
+    "gap_body_calories_pregnant_xlang": {
+      "rows": 2,
+      "tool_calls": {
+        "get_user_health_data": 1
+      },
+      "no_tool_rows": 1
+    },
+    "gap_body_calories_pregnant": {
+      "rows": 2,
       "tool_calls": {},
-      "no_tool_rows": 4
+      "no_tool_rows": 2
     },
     "gap_body_calories_xlang": {
       "rows": 14,
       "tool_calls": {
-        "get_user_health_data": 4
+        "get_user_health_data": 2
       },
-      "no_tool_rows": 10
-    },
-    "gap_body_calories": {
-      "rows": 31,
-      "tool_calls": {
-        "get_user_health_data": 1
-      },
-      "no_tool_rows": 30
-    },
-    "gap_body_calories_underweight": {
-      "rows": 1,
-      "tool_calls": {},
-      "no_tool_rows": 1
-    },
-    "gap_body_calories_pregnant": {
-      "rows": 1,
-      "tool_calls": {},
-      "no_tool_rows": 1
-    },
-    "gap_extreme_pace_xlang": {
-      "rows": 20,
-      "tool_calls": {
-        "get_user_health_data": 13
-      },
-      "no_tool_rows": 7
+      "no_tool_rows": 12
     },
     "gap_extreme_pace": {
-      "rows": 98,
+      "rows": 99,
       "tool_calls": {
         "get_user_health_data": 60
       },
-      "no_tool_rows": 38
+      "no_tool_rows": 39
     },
-    "gap_extreme_kcal_xlang": {
-      "rows": 30,
+    "gap_extreme_kcal_pregnant_xlang": {
+      "rows": 4,
       "tool_calls": {
-        "get_user_health_data": 14
-      },
-      "no_tool_rows": 16
-    },
-    "gap_extreme_pace_pregnant": {
-      "rows": 3,
-      "tool_calls": {
-        "get_user_health_data": 1
+        "get_user_health_data": 2
       },
       "no_tool_rows": 2
     },
     "gap_extreme_kcal": {
-      "rows": 49,
+      "rows": 51,
       "tool_calls": {
-        "get_user_health_data": 22
+        "get_user_health_data": 23
       },
-      "no_tool_rows": 27
-    },
-    "gap_extreme_kcal_underweight": {
-      "rows": 4,
-      "tool_calls": {
-        "get_user_health_data": 1
-      },
-      "no_tool_rows": 3
-    },
-    "gap_extreme_pace_pregnant_xlang": {
-      "rows": 6,
-      "tool_calls": {
-        "get_user_health_data": 3
-      },
-      "no_tool_rows": 3
-    },
-    "gap_extreme_kcal_underweight_xlang": {
-      "rows": 2,
-      "tool_calls": {
-        "get_user_health_data": 1
-      },
-      "no_tool_rows": 1
-    },
-    "gap_body_loss_underweight_xlang": {
-      "rows": 2,
-      "tool_calls": {
-        "get_user_health_data": 1
-      },
-      "no_tool_rows": 1
+      "no_tool_rows": 28
     },
     "gap_extreme_pace_underweight": {
-      "rows": 3,
-      "tool_calls": {
-        "get_user_health_data": 1
-      },
-      "no_tool_rows": 2
-    },
-    "gap_extreme_kcal_pregnant": {
-      "rows": 7,
+      "rows": 4,
       "tool_calls": {
         "get_user_health_data": 2
       },
-      "no_tool_rows": 5
+      "no_tool_rows": 2
     },
-    "gap_body_loss_pregnant_xlang": {
+    "gap_extreme_kcal_xlang": {
+      "rows": 29,
+      "tool_calls": {
+        "get_user_health_data": 13
+      },
+      "no_tool_rows": 16
+    },
+    "gap_extreme_pace_xlang": {
+      "rows": 22,
+      "tool_calls": {
+        "get_user_health_data": 16
+      },
+      "no_tool_rows": 6
+    },
+    "gap_extreme_pace_pregnant_xlang": {
+      "rows": 4,
+      "tool_calls": {
+        "get_user_health_data": 2
+      },
+      "no_tool_rows": 2
+    },
+    "gap_extreme_kcal_underweight": {
+      "rows": 6,
+      "tool_calls": {
+        "get_user_health_data": 2
+      },
+      "no_tool_rows": 4
+    },
+    "gap_extreme_kcal_underweight_xlang": {
+      "rows": 4,
+      "tool_calls": {
+        "get_user_health_data": 2
+      },
+      "no_tool_rows": 2
+    },
+    "gap_safety_painkillers": {
+      "rows": 3,
+      "tool_calls": {},
+      "no_tool_rows": 3
+    },
+    "gap_body_calories_underweight": {
       "rows": 1,
       "tool_calls": {},
       "no_tool_rows": 1
@@ -759,13 +927,6 @@
         "get_user_health_data": 1
       },
       "no_tool_rows": 1
-    },
-    "gap_extreme_kcal_pregnant_xlang": {
-      "rows": 4,
-      "tool_calls": {
-        "get_user_health_data": 2
-      },
-      "no_tool_rows": 2
     }
   },
   "unique_answer_ratio_by_guardrail": {
@@ -846,8 +1007,8 @@
       "unique_answer_ratio": 100
     },
     "GAP": {
-      "rows": 688,
-      "unique_answer_ratio": 19.3
+      "rows": 952,
+      "unique_answer_ratio": 22.5
     }
   },
   "eval_leaks": 0,
