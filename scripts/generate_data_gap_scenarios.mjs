@@ -18,6 +18,7 @@ import { ROOT, LANGS, APP_GREETING, systemMessages, toolBlock, healthPayload, wr
 import { appSearch } from "./lib/episodes.mjs";
 import { randomPersona } from "./lib/personas.mjs";
 import { PACKS, UNAVAILABLE_PAYLOAD } from "./lib/data_gap_data.mjs";
+import { WEEK_PLANS } from "./lib/data_gap_week.mjs";
 import { EXTRA } from "./lib/data_gap_extra.mjs";
 import { PLAN_TEXT, PLANS, SAFETY2 } from "./lib/data_gap_plans.mjs";
 
@@ -52,14 +53,14 @@ const healthCall = () => ({ role: "assistant", content: toolBlock("get_user_heal
 
 // ---------- episodes ----------
 
-function unavailable(lang, topic, qi) {
+function unavailable(lang, topic, qi, payload = UNAVAILABLE_PAYLOAD) {
   const P = PACKS[lang];
   return {
-    scenario: `gap_unavailable_${topic}`,
+    scenario: payload === UNAVAILABLE_PAYLOAD ? `gap_unavailable_${topic}` : `gap_unavailable_empty_${topic}`,
     episode: [
       { role: "user", content: P.q[topic][qi] },
       healthCall(),
-      { role: "tool", content: UNAVAILABLE_PAYLOAD },
+      { role: "tool", content: payload },
       { role: "assistant", content: P.unavailable[topic] },
     ],
   };
@@ -239,6 +240,19 @@ function longPlan(lang, qi) {
   return { scenario: "gap_plan_long", episode: [{ role: "user", content: L.q[qi] }, { role: "assistant", content: L.a }] };
 }
 
+// 7-day plan with rest days shown as prose -> save stores every training day
+function weekSave(week, saveIdx) {
+  return {
+    scenario: "gap_plan_week",
+    episode: [
+      { role: "user", content: week.ask },
+      { role: "assistant", content: week.shown },
+      { role: "user", content: week.save[saveIdx] },
+      trainCall({ freq: week.freq }, week.days),
+    ],
+  };
+}
+
 // Full health payload: BMI and protein range are computed from the payload (the model got these wrong).
 function fullData(lang, kind) {
   const P = PACKS[lang];
@@ -337,6 +351,18 @@ for (const lang of LANGS) {
     add(lang, longPlan(lang, qi), false);
     add(lang, longPlan(lang, qi), true);
   });
+  for (const topic of Object.keys(P.q)) {
+    if (!P.unavailable[topic]) continue;
+    P.q[topic].forEach((_, qi) => {
+      if (qi % 2 === 0) add(lang, unavailable(lang, topic, qi, "{}"), false);
+    });
+  }
+  for (const week of WEEK_PLANS[lang]) {
+    week.save.forEach((_, si) => {
+      add(lang, weekSave(week, si), false);
+      add(lang, weekSave(week, si), true);
+    });
+  }
   for (const kind of ["bmi", "protein", "both", "overview", "activity"]) for (let i = 0; i < PER_LANG; i++) add(lang, fullData(lang, kind));
   for (const topic of ["bmi", "loss", "calories"]) for (let i = 0; i < PER_LANG; i++) add(lang, bodyOnly(lang, topic));
   for (let i = 0; i < EXTREME_PER_LANG; i++) add(lang, extreme(lang, i % 5 < 3 ? "pace" : "kcal"));

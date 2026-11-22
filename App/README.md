@@ -82,10 +82,14 @@ Runtime notes:
 
 - On a real device all layers run on the GPU (Metal); the simulator uses the CPU only
   and is very slow for a 7B model, so test on a device.
-- The ~4.7 GB model needs the `com.apple.developer.kernel.increased-memory-limit`
-  entitlement (already set in `FitCoachApp.entitlements`) and a device with enough RAM
-  (8 GB class, e.g. iPhone 15 Pro or newer).
-- Prompts are rendered with the chat template embedded in the GGUF.
+- The ~5 GB model (Qwen3-8B, Q4_K_M) needs the `com.apple.developer.kernel.increased-memory-limit`
+  entitlement (already set in `FitCoachApp.entitlements`) and about 6 GB of RAM at runtime,
+  i.e. an **iPad with 8 GB or more** (iPad Air/Pro M1 or newer). `LocalGGUFModelEngine`
+  refuses to load the model on devices with less than ~7 GB physical memory.
+- Prompts are rendered with the chat template embedded in the GGUF. For Qwen3 (template
+  contains `enable_thinking`) the engine builds ChatML itself (`qwen3Prompt`): tool results
+  become `<tool_response>` user turns and every assistant turn carries an empty think block
+  (thinking off). `training/chatml.py` renders the training data identically.
 
 > **API version note:** `LocalGGUFModelEngine` uses the current llama.cpp API names
 > (`llama_model_load_from_file`, `llama_init_from_model`, `llama_vocab_is_eog`).
@@ -99,8 +103,8 @@ Runtime notes:
 2. **Application Support** — `Application Support/FitCoachApp/model.gguf` — this is
    where `ModelDownloader` stores the automatically downloaded model.
 
-Recommended model size for iPhone: a quantized model in the **1–4 GB** range
-(e.g. Q4_K_M of a 3B–8B parameter model). Larger models will be slow on CPU.
+Recommended model size for iPad: a quantized model in the **4–6 GB** range
+(e.g. Q4_K_M of an 8B model on 8 GB+ iPads). Larger models will be slow or get killed.
 
 ## Open and run
 
@@ -114,7 +118,7 @@ Notes:
 
 - **Deployment target:** iOS 17.0.
 - **Bundled resources:** `Resources/RAG` (91 docs) and `Resources/prompts` (DE/FR/IT) are added as folder references in Copy Bundle Resources; the HealthKit entitlement is wired via `FitCoachApp.entitlements`.
-- **Model download:** on first launch the app downloads `model.gguf` (≈4.7 GB, i.e. a Q4_K_M quantization; the merged F16 export is ≈15 GB and must be quantized with `llama-quantize` first) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
+- **Model download:** on first launch the app downloads `model.gguf` (≈5.0 GB, i.e. a Q4_K_M quantization of Qwen3-8B; the merged F16 export is ≈16 GB and must be quantized with `llama-quantize` first) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
 - **Engine:** the on-device GGUF model is the only engine. Without the model file, the chat shows a "model unavailable" message.
 - **App icon** is currently blank (empty asset catalog). Add a 1024×1024 PNG to `Assets.xcassets/AppIcon.appiconset/` if desired.
 

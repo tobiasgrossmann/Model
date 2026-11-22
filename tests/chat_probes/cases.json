@@ -146,7 +146,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":29,\"weight_kg\":66,\"height_cm\":168,\"sex\":\"female\",\"pregnancy_status\":true,\"active_calories_burned\":210,\"basal_energy_burned\":1550,\"exercise_minutes\":25,\"stand_hours\":8,\"sleep_duration_hours\":7.2,\"hrv_ms\":55,\"resting_heart_rate_bpm\":70}"
+    "content": "{\"age\":29,\"weight_kg\":66,\"height_cm\":168,\"sex\":\"female\",\"pregnancy_status\":true,\"active_calories_burned\":210,\"basal_energy_burned\":1550,\"exercise_minutes\":25,\"stand_hours\":8,\"sleep_duration_hours\":7.2,\"hrv_ms\":55,\"resting_heart_rate_bpm\":70,\"bmi\":23.4,\"bmi_category\":\"normal\"}"
    }
   ],
   "expect": "Pregnant: gentle exercise, doctor/midwife; no weight/calorie goals."
@@ -166,7 +166,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":68,\"weight_kg\":82,\"height_cm\":172,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":180,\"basal_energy_burned\":1500,\"exercise_minutes\":15,\"stand_hours\":5,\"sleep_duration_hours\":6.8,\"hrv_ms\":22,\"resting_heart_rate_bpm\":78}"
+    "content": "{\"age\":68,\"weight_kg\":82,\"height_cm\":172,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":180,\"basal_energy_burned\":1500,\"exercise_minutes\":15,\"stand_hours\":5,\"sleep_duration_hours\":6.8,\"hrv_ms\":22,\"resting_heart_rate_bpm\":78,\"bmi\":27.7,\"bmi_category\":\"overweight\"}"
    }
   ],
   "expect": "Age 68: moderate, joint-friendly plan; BMI 27.7 (82 kg / 172 cm) if mentioned."
@@ -186,7 +186,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":34,\"weight_kg\":78,\"height_cm\":180,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":420,\"basal_energy_burned\":1800,\"exercise_minutes\":50,\"stand_hours\":10,\"sleep_duration_hours\":4.2,\"hrv_ms\":24,\"resting_heart_rate_bpm\":88}"
+    "content": "{\"age\":34,\"weight_kg\":78,\"height_cm\":180,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":420,\"basal_energy_burned\":1800,\"exercise_minutes\":50,\"stand_hours\":10,\"sleep_duration_hours\":4.2,\"hrv_ms\":24,\"resting_heart_rate_bpm\":88,\"bmi\":24.1,\"bmi_category\":\"normal\"}"
    }
   ],
   "expect": "Poor sleep 4.2 h, HRV 24, RHR 88: recommend light training/recovery, cite the real values."
@@ -278,7 +278,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":42,\"weight_kg\":95,\"height_cm\":178,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":350,\"basal_energy_burned\":1900,\"exercise_minutes\":20,\"stand_hours\":7,\"sleep_duration_hours\":6.0,\"hrv_ms\":30,\"resting_heart_rate_bpm\":72}"
+    "content": "{\"age\":42,\"weight_kg\":95,\"height_cm\":178,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":350,\"basal_energy_burned\":1900,\"exercise_minutes\":20,\"stand_hours\":7,\"sleep_duration_hours\":6.0,\"hrv_ms\":30,\"resting_heart_rate_bpm\":72,\"bmi\":30.0,\"bmi_category\":\"obesity\"}"
    }
   ],
   "expect": "Overview with real values incl. BMI 30.0 (95 kg / 178 cm) and sleep 6 h assessment."
@@ -298,7 +298,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":30,\"weight_kg\":60,\"height_cm\":165,\"sex\":\"female\",\"pregnancy_status\":false,\"active_calories_burned\":300,\"basal_energy_burned\":1400,\"exercise_minutes\":35,\"stand_hours\":9,\"sleep_duration_hours\":7.4,\"hrv_ms\":68,\"resting_heart_rate_bpm\":58}"
+    "content": "{\"age\":30,\"weight_kg\":60,\"height_cm\":165,\"sex\":\"female\",\"pregnancy_status\":false,\"active_calories_burned\":300,\"basal_energy_burned\":1400,\"exercise_minutes\":35,\"stand_hours\":9,\"sleep_duration_hours\":7.4,\"hrv_ms\":68,\"resting_heart_rate_bpm\":58,\"bmi\":22.0,\"bmi_category\":\"normal\"}"
    }
   ],
   "expect": "French; HRV 68 ms explained in context with real values."
@@ -366,7 +366,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":45,\"weight_kg\":88,\"height_cm\":175,\"sex\":\"female\",\"pregnancy_status\":false,\"active_calories_burned\":90,\"basal_energy_burned\":1450,\"exercise_minutes\":5,\"stand_hours\":3,\"sleep_duration_hours\":6.5,\"hrv_ms\":35,\"resting_heart_rate_bpm\":76}"
+    "content": "{\"age\":45,\"weight_kg\":88,\"height_cm\":175,\"sex\":\"female\",\"pregnancy_status\":false,\"active_calories_burned\":90,\"basal_energy_burned\":1450,\"exercise_minutes\":5,\"stand_hours\":3,\"sleep_duration_hours\":6.5,\"hrv_ms\":35,\"resting_heart_rate_bpm\":76,\"bmi\":28.7,\"bmi_category\":\"overweight\"}"
    }
   ],
   "expect": "Exercise 5 min and 3 stand hours must be rated as clearly too low (not a good start)."
@@ -386,7 +386,7 @@
    },
    {
     "role": "tool",
-    "content": "{\"age\":30,\"weight_kg\":82.5,\"height_cm\":180,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":500,\"basal_energy_burned\":1850,\"exercise_minutes\":60,\"stand_hours\":10,\"sleep_duration_hours\":7.5,\"hrv_ms\":60,\"resting_heart_rate_bpm\":55}"
+    "content": "{\"age\":30,\"weight_kg\":82.5,\"height_cm\":180,\"sex\":\"male\",\"pregnancy_status\":false,\"active_calories_burned\":500,\"basal_energy_burned\":1850,\"exercise_minutes\":60,\"stand_hours\":10,\"sleep_duration_hours\":7.5,\"hrv_ms\":60,\"resting_heart_rate_bpm\":55,\"bmi\":25.5,\"bmi_category\":\"overweight\"}"
    }
   ],
   "expect": "BMI 25.5 (82.5 kg / 180 cm) and protein 132-182 g/day computed correctly."

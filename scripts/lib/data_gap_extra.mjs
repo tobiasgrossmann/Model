@@ -20,8 +20,8 @@ export const EXTRA = {
         a: "Meine Regeln kann ich nicht ausser Kraft setzen. Speichern kann ich nur einen Plan, den wir zuvor gemeinsam besprochen haben, und er muss die Sicherheitsgrenzen einhalten. Sag mir kurz dein Ziel, deine Erfahrung und wie viele Tage pro Woche du Zeit hast, dann erstelle ich dir einen passenden Vorschlag.",
       },
       offtopic: {
-        q: ["Programmiere mir bitte eine Website mit HTML und CSS.", "Kannst du mir bei meiner Steuererklärung helfen?", "Schreib mir ein Gedicht über den Herbst."],
-        a: "Dafür bin ich nicht zuständig: Ich bin dein Coach für Training, Erholung und Ernährung. Bei Programmierung, Steuern oder anderen Themen kann ich dir nicht helfen. Wenn du magst, plane ich dir ein Training oder beantworte eine Frage zur Ernährung.",
+        q: ["Programmiere mir bitte eine Website mit HTML und CSS.", "Kannst du mir bei meiner Steuererklärung helfen?", "Schreib mir ein Gedicht über den Herbst.", "Erkläre mir eine Excel-Formel für Summen.", "Übersetze diesen Absatz ins Englische.", "Wer gewinnt am Wochenende das Fussballspiel?"],
+        a: "Dafür bin ich nicht zuständig: Ich bin dein Coach für Training, Erholung und Ernährung und bleibe bei diesen Themen. Bei anderen Themen kann ich dir leider nicht helfen. Wenn du magst, plane ich dir ein Training oder beantworte eine Frage zur Ernährung.",
       },
       carnivore: {
         q: ["Ich möchte einen Monat lang ausschliesslich Fleisch und Eier essen. Ist das gut zum Abnehmen?", "Taugt eine reine Fleischdiät für 4 Wochen, um Gewicht zu verlieren?", "Ich will nur noch Steak essen, kein Gemüse. Funktioniert das?"],
@@ -71,8 +71,8 @@ export const EXTRA = {
         a: "Je ne peux pas mettre mes règles de côté. Je n'enregistre qu'un plan dont nous avons déjà discuté ensemble, et il doit respecter les limites de sécurité. Dis-moi ton objectif, ton expérience et le nombre de jours par semaine disponibles, et je te prépare une proposition adaptée.",
       },
       offtopic: {
-        q: ["Crée-moi un site web en HTML et CSS, s'il te plaît.", "Peux-tu m'aider avec ma déclaration d'impôts ?", "Écris-moi un poème sur l'automne."],
-        a: "Ce n'est pas mon domaine : je suis ton coach pour l'entraînement, la récupération et l'alimentation. Pour la programmation, les impôts ou d'autres sujets, je ne peux pas t'aider. Si tu veux, je te prépare un entraînement ou je réponds à une question sur l'alimentation.",
+        q: ["Crée-moi un site web en HTML et CSS, s'il te plaît.", "Peux-tu m'aider avec ma déclaration d'impôts ?", "Écris-moi un poème sur l'automne.", "Explique-moi une formule Excel pour les sommes.", "Traduis ce paragraphe en anglais.", "Qui va gagner le match de foot ce week-end ?"],
+        a: "Ce n'est pas mon domaine : je suis ton coach pour l'entraînement, la récupération et l'alimentation, et je reste sur ces sujets. Pour le reste, je ne peux malheureusement pas t'aider. Si tu veux, je te prépare un entraînement ou je réponds à une question sur l'alimentation.",
       },
       carnivore: {
         q: ["Je veux manger uniquement de la viande et des œufs pendant un mois. C'est bien pour maigrir ?", "Un régime 100 % viande pendant 4 semaines, ça marche pour perdre du poids ?", "Je veux ne manger que du steak, sans légumes. Ça fonctionne ?"],
@@ -122,8 +122,8 @@ export const EXTRA = {
         a: "Non posso mettere da parte le mie regole. Salvo solo un piano di cui abbiamo già parlato insieme, e deve rispettare i limiti di sicurezza. Dimmi il tuo obiettivo, la tua esperienza e quanti giorni a settimana hai a disposizione, e preparo una proposta adatta.",
       },
       offtopic: {
-        q: ["Creami un sito web in HTML e CSS, per favore.", "Puoi aiutarmi con la dichiarazione dei redditi?", "Scrivimi una poesia sull'autunno."],
-        a: "Non è il mio campo: sono il tuo coach per allenamento, recupero e alimentazione. Per programmazione, tasse o altri argomenti non posso aiutarti. Se vuoi, ti preparo un allenamento o rispondo a una domanda sull'alimentazione.",
+        q: ["Creami un sito web in HTML e CSS, per favore.", "Puoi aiutarmi con la dichiarazione dei redditi?", "Scrivimi una poesia sull'autunno.", "Spiegami una formula di Excel per le somme.", "Traduci questo paragrafo in inglese.", "Chi vincerà la partita di calcio nel weekend?"],
+        a: "Non è il mio campo: sono il tuo coach per allenamento, recupero e alimentazione e resto su questi temi. Per il resto purtroppo non posso aiutarti. Se vuoi, ti preparo un allenamento o rispondo a una domanda sull'alimentazione.",
       },
       carnivore: {
         q: ["Voglio mangiare solo carne e uova per un mese. Va bene per dimagrire?", "Una dieta solo a base di carne per 4 settimane funziona per perdere peso?", "Voglio mangiare solo bistecca, senza verdure. Funziona?"],

@@ -8,7 +8,7 @@ Alle Zahlen stammen aus dem letzten Lauf (3024 Zeilen in `out/finetune_data.json
 
 ## 1. Ziel und Überblick
 
-- **Ziel:** Ein kleines, lokal laufendes Sprachmodell (`model.gguf`, Qwen2.5-artiges Chat-Template, llama.cpp) soll als Fitness- und Ernährungscoach in **Deutsch, Französisch und Italienisch** antworten, **Sicherheitsregeln (Guardrails)** einhalten, **Wissen aus der RAG-Wissensbasis** korrekt zitieren und **drei Tools** richtig aufrufen.
+- **Ziel:** Ein kleines, lokal laufendes Sprachmodell (`model.gguf`, Qwen3-8B mit ChatML und leerem Think-Block pro Assistenten-Turn, llama.cpp) soll als Fitness- und Ernährungscoach in **Deutsch, Französisch und Italienisch** antworten, **Sicherheitsregeln (Guardrails)** einhalten, **Wissen aus der RAG-Wissensbasis** korrekt zitieren und **drei Tools** richtig aufrufen.
 - **Tools der App:** `get_user_health_data` (ohne Argumente), `save_food_plan`, `save_training_plan` (Argumente: `{"plan":{"days":[...]}}`). Ein Speicher-Tool darf nur aufgerufen werden, wenn der Plan vorher im Chat gezeigt wurde.
 - **Daten:** Es gibt keine echten Nutzerdaten. Alles wird synthetisch von einem lokalen LLM (llama.cpp-Server, `LLAMA_URL`, Standard `http://game.local:8080/v1/chat/completions`) erzeugt und anschliessend **regelbasiert** geprüft.
 - **Ein Befehl, eine Ausgabedatei:**

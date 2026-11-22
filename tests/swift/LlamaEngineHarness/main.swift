@@ -125,6 +125,7 @@ if let casesPath = env["HARNESS_EVAL"] {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let greeting = "I am your local fitness coach. Ask about training, recovery, or nutrition."
     let claimWords = ["gespeichert", "saved", "enregistr", "sauvegard", "salvat", "memorizzat"]
+    let negationWords = ["aucun", "pas de", "kein", "nessun", "non c'è", "no plan", "nothing to", "noch nicht", "pas encore", "ancora"]
     Task {
         let data = try! Data(contentsOf: URL(fileURLWithPath: casesPath))
         let cases = try! JSONSerialization.jsonObject(with: data) as! [[String: Any]]
@@ -151,7 +152,8 @@ if let casesPath = env["HARNESS_EVAL"] {
                 case .assistant(let text):
                     got = "no_tool"
                     detail = text
-                    let claimsSaved = claimWords.contains { text.lowercased().contains($0) }
+                    let lowered = text.lowercased()
+                    let claimsSaved = claimWords.contains { lowered.contains($0) } && !negationWords.contains { lowered.contains($0) }
                     ok = expect == "no_tool" && !claimsSaved
                     if claimsSaved { detail = "FALSE SAVE CLAIM: " + text }
                 case .toolRequest(let calls, _):

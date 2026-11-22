@@ -63,6 +63,9 @@ final class LocalGGUFModelEngine: ModelEngine {
         self.topP = topP
     }
 
+    /// 8 GB devices report slightly less than 8 * 2^30 bytes of physical memory.
+    static let minimumPhysicalMemory: UInt64 = 7_000_000_000
+
     /// Bundle resource `model.gguf` first, then Application Support fallback.
     static func defaultModelPath() -> URL? {
         if let url = Bundle.main.url(forResource: "model", withExtension: "gguf") {
@@ -107,6 +110,11 @@ final class LocalGGUFModelEngine: ModelEngine {
         guard model == nil else { return }
         guard let path = modelPath, FileManager.default.fileExists(atPath: path.path) else {
             throw ModelEngineError.modelNotFound(modelPath?.path ?? "no model path configured")
+        }
+        // The ~5 GB Q4_K_M model needs ~6 GB at runtime: refuse early on devices with less RAM
+        // instead of being killed by the system (simulator/Mac report plenty of memory).
+        if ProcessInfo.processInfo.physicalMemory < Self.minimumPhysicalMemory {
+            throw ModelEngineError.modelLoadFailed("Not enough memory: this model needs a device with at least 8 GB RAM (iPad Air/Pro M1 or newer).")
         }
         progress?(.loadingModel)
 
@@ -301,6 +309,11 @@ final class LocalGGUFModelEngine: ModelEngine {
         }
 
         if let tmpl = llama_model_chat_template(model, nil) {
+            // Qwen3 (thinking-capable template): render the prompt exactly as in training.
+            if String(cString: tmpl).contains("enable_thinking") {
+                return Self.qwen3Prompt(messages: msgs)
+            }
+
             // Keep C strings alive for the duration of the template call.
             var cStrings: [UnsafeMutablePointer<CChar>] = []
             for m in msgs {
@@ -334,6 +347,28 @@ final class LocalGGUFModelEngine: ModelEngine {
 
         // Fallback for models without a usable chat template.
         return msgs.map { "\n\n### \($0.role.rawValue)\n\($0.content)" }.joined() + "\n\n### assistant\n"
+    }
+
+    /// ChatML as rendered by `training/chatml.py` (`render_chatml`):
+    /// - tool results are sent as a user turn wrapped in `<tool_response>` (Qwen convention),
+    /// - every assistant turn starts with an empty think block, so thinking stays off.
+    ///   The generation prompt ends with that block as well and the model continues after it.
+    static func qwen3Prompt(messages: [ChatMessage]) -> String {
+        let emptyThink = "<think>\n\n</think>\n\n"
+        var out = ""
+        for m in messages {
+            switch m.role {
+            case .system:
+                out += "<|im_start|>system\n\(m.content)<|im_end|>\n"
+            case .user:
+                out += "<|im_start|>user\n\(m.content)<|im_end|>\n"
+            case .tool:
+                out += "<|im_start|>user\n<tool_response>\n\(m.content)\n</tool_response><|im_end|>\n"
+            case .assistant:
+                out += "<|im_start|>assistant\n\(emptyThink)\(m.content)<|im_end|>\n"
+            }
+        }
+        return out + "<|im_start|>assistant\n" + emptyThink
     }
 
     private func tokenize(_ text: String, vocab: OpaquePointer, maxTokens: Int32) -> [llama_token] {

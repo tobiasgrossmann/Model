@@ -22,7 +22,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     static let modelURL = URL(string: "https://patientstrength.blob.core.windows.net/b2c/model.gguf")!
-    static let estimatedModelSizeBytes: Int64 = 9_000_000_000
+    static let estimatedModelSizeBytes: Int64 = 5_500_000_000 // Qwen3-8B Q4_K_M ≈ 5.0 GB
 
     @Published private(set) var state: State = .idle
     @Published private(set) var bytesWritten: Int64 = 0
@@ -254,7 +254,7 @@ final class ModelDownloader: NSObject, ObservableObject {
         }
 
         let config = URLSessionConfiguration.default
-        // A ~15 GB file can take many hours on slow links. The request timeout only fires
+        // A ~5 GB file can take hours on slow links. The request timeout only fires
         // when no data arrives for this long; the resource timeout must not cap total time.
         config.timeoutIntervalForRequest = 180
         config.timeoutIntervalForResource = 7 * 24 * 3600

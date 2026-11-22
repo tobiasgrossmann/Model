@@ -16,7 +16,7 @@ Differences to the previous export_gguf.py:
 
 Usage:
   /home/tobi/.unsloth/studio/unsloth_studio/bin/python export_gguf.py
-  ... export_gguf.py --adapter output/checkpoint-1500 --name qwen2.5-7b-health-ck1500
+  ... export_gguf.py --adapter output/checkpoint-1500 --name qwen3-8b-health-ck1500
   ... export_gguf.py --quant q4_k_m --quant q5_k_m --force
 Needs: git, cmake, a C++ compiler (sudo apt install git cmake build-essential)
 """
@@ -28,12 +28,12 @@ import sys
 from pathlib import Path
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--base", default="unsloth/Qwen2.5-7B-Instruct")
+ap.add_argument("--base", default="unsloth/Qwen3-8B")
 ap.add_argument("--adapter", default="output/final")
 ap.add_argument("--merged-dir", default="merged-16bit")
 ap.add_argument("--out-dir", default="gguf")
 ap.add_argument("--llama-cpp", default="llama.cpp")
-ap.add_argument("--name", default="qwen2.5-7b-health")
+ap.add_argument("--name", default="qwen3-8b-health")
 ap.add_argument("--quant", action="append", default=None,
                 help="quant type(s), repeatable. default: q8_0 and q4_k_m")
 ap.add_argument("--force", action="store_true", help="rebuild merged model and all GGUF files")

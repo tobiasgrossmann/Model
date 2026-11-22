@@ -26,6 +26,7 @@ import yaml
 from unsloth import FastLanguageModel  # noqa: E402
 from unsloth.chat_templates import train_on_responses_only  # noqa: E402
 
+from chatml import render_chatml  # noqa: E402
 from datasets import load_dataset  # noqa: E402
 from transformers.trainer_utils import get_last_checkpoint  # noqa: E402
 from trl import SFTConfig, SFTTrainer  # noqa: E402
@@ -83,8 +84,10 @@ def check_model_on_device(model, log: logging.Logger) -> None:
 
 
 def to_text(dataset, tokenizer):
+    # Not tokenizer.apply_chat_template: the Qwen3 template would drop/add think blocks depending on
+    # the turn position. chatml.render_chatml matches the app prompt exactly.
     def fmt(row):
-        return {"text": tokenizer.apply_chat_template(row["messages"], tokenize=False, add_generation_prompt=False)}
+        return {"text": render_chatml(row["messages"])}
 
     return dataset.map(fmt, remove_columns=dataset.column_names)
 
@@ -92,7 +95,7 @@ def to_text(dataset, tokenizer):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="./training-config.yaml")
-    ap.add_argument("--model", default="unsloth/Qwen2.5-7B-Instruct")
+    ap.add_argument("--model", default="unsloth/Qwen3-8B")
     ap.add_argument("--train-dataset", default=None, help="overrides data.train_dataset")
     ap.add_argument("--val-dataset", default=None, help="overrides data.val_dataset")
     ap.add_argument("--num-epochs", type=float, default=None, help="overrides training.num_epochs")
@@ -161,7 +164,7 @@ def main():
         ),
     )
 
-    # Loss only on assistant replies. Tool results are rendered by the Qwen template as
+    # Loss only on assistant replies (incl. the empty think block). Tool results are rendered as
     # "user" turns, the 2 system messages come before the first reply: all are masked.
     trainer = train_on_responses_only(
         trainer,
