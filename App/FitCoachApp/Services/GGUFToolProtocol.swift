@@ -41,7 +41,7 @@ enum GGUFToolProtocol {
     }
 
     /// The tools offered by the app. Single source of truth: the training-data
-    /// exporter (`scripts/lib/app_format.mjs`) mirrors these definitions.
+    /// generator (`src/app_format.mjs`, `specs/app.json`) mirrors these definitions.
     static func appToolSpecs() -> [ToolSpec] {
         func planTool(_ name: String, _ description: String, _ fields: [(String, String)]) -> ToolSpec {
             var props: [String: JSONSchema] = [:]

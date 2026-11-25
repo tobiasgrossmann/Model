@@ -2,7 +2,7 @@ import Foundation
 
 /// Local retrieval over the bundled RAG markdown docs.
 ///
-/// Mirrors the scoring model of the Node.js pipeline (`local_rag.mjs`):
+/// The training-data generator (`src/rag.mjs`, `specs/rag.json`) mirrors this service:
 /// documents are split into overlapping chunks, and each chunk is scored
 /// with a token-overlap score against the query tokens.
 ///
@@ -106,7 +106,7 @@ final class RAGService {
             }
     }
 
-    // MARK: - Text processing (Swift port of local_rag.mjs)
+    // MARK: - Text processing (mirrored by src/rag.mjs)
 
     /// Normalize: strip diacritics, lowercase, replace non-alphanumerics
     /// with spaces.
@@ -169,7 +169,7 @@ final class RAGService {
     }
 
     /// Token-overlap score: hits / sqrt(|query| * |doc|).
-    /// Both token sets are deduplicated, mirroring `local_rag.mjs`.
+    /// Both token sets are deduplicated.
     static func overlapScore(queryTokens: Set<String>, docTokens: Set<String>) -> Double {
         guard !queryTokens.isEmpty, !docTokens.isEmpty else { return 0 }
         let hits = queryTokens.filter { docTokens.contains($0) }.count

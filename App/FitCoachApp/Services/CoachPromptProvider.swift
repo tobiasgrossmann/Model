@@ -3,9 +3,7 @@ import Foundation
 /// Loads the localized coach system prompt (DE/FR/IT) bundled under
 /// `Resources/prompts/system_<locale>.md`.
 ///
-/// German is the source language per `specs/coach_behavior_spec.json`
-/// (`prompts: "de"`, `target_locales: ["de", "fr", "it"]`) and is also the
-/// fallback for any unsupported locale.
+/// German is the source language and the fallback for any unsupported locale.
 ///
 /// The prompt files end with a "RAG snippets" header; `ChatViewModel`
 /// appends the actual snippets after the base prompt.

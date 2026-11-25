@@ -11,7 +11,7 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 - Saved plans list with title + short summary; delete via swipe, long-press menu, or the trash button in the detail view (always with confirmation)
 - "New chat" button; welcome text and example questions are shown outside the chat history
 - Tool function implementation: `get_user_health_data()` via HealthKit, `save_food_plan()`, `save_training_plan()`
-- RAG integration using markdown files in `RAG` (token-overlap scoring + chunking, mirrors `local_rag.mjs`)
+- RAG integration using markdown files in `RAG` (token-overlap scoring + chunking, mirrored by `src/rag.mjs` in the data generator)
 - Assistant reference chips that open source `.md` files in-app
 - Markdown rendering (formatted, not raw)
 - **On-device GGUF inference** via llama.cpp (`LocalGGUFModelEngine`) — the **only** engine (no remote or rule-based fallback)
@@ -82,10 +82,11 @@ Runtime notes:
 
 - On a real device all layers run on the GPU (Metal); the simulator uses the CPU only
   and is very slow for a 7B model, so test on a device.
-- The ~5 GB model (Qwen3-8B, Q4_K_M) needs the `com.apple.developer.kernel.increased-memory-limit`
-  entitlement (already set in `FitCoachApp.entitlements`) and about 6 GB of RAM at runtime,
-  i.e. an **iPad with 8 GB or more** (iPad Air/Pro M1 or newer). `LocalGGUFModelEngine`
-  refuses to load the model on devices with less than ~7 GB physical memory.
+- The ~6.7 GB model (Qwen3-8B, Q6_K) needs the `com.apple.developer.kernel.increased-memory-limit`
+  entitlement (already set in `FitCoachApp.entitlements`) and about 7.5 GB of RAM at runtime,
+  i.e. an **iPad with 12 GB** (iPad Pro with 256/512 GB storage or 16 GB models). `LocalGGUFModelEngine`
+  refuses to load the model on devices with less than ~11 GB physical memory. The Q4_K_M variant
+  (5.0 GB) runs on 8 GB iPads but shows noticeable language errors; lower the guard if you ship it.
 - Prompts are rendered with the chat template embedded in the GGUF. For Qwen3 (template
   contains `enable_thinking`) the engine builds ChatML itself (`qwen3Prompt`): tool results
   become `<tool_response>` user turns and every assistant turn carries an empty think block
@@ -103,8 +104,8 @@ Runtime notes:
 2. **Application Support** — `Application Support/FitCoachApp/model.gguf` — this is
    where `ModelDownloader` stores the automatically downloaded model.
 
-Recommended model size for iPad: a quantized model in the **4–6 GB** range
-(e.g. Q4_K_M of an 8B model on 8 GB+ iPads). Larger models will be slow or get killed.
+Recommended model size for iPad: Q6_K (≈6.7 GB) of an 8B model on 12 GB iPads;
+Q4_K_M (≈5 GB) on 8 GB iPads. Larger models (Q8_0, 8.7 GB) are too close to the memory limit.
 
 ## Open and run
 
@@ -118,7 +119,7 @@ Notes:
 
 - **Deployment target:** iOS 17.0.
 - **Bundled resources:** `Resources/RAG` (91 docs) and `Resources/prompts` (DE/FR/IT) are added as folder references in Copy Bundle Resources; the HealthKit entitlement is wired via `FitCoachApp.entitlements`.
-- **Model download:** on first launch the app downloads `model.gguf` (≈5.0 GB, i.e. a Q4_K_M quantization of Qwen3-8B; the merged F16 export is ≈16 GB and must be quantized with `llama-quantize` first) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
+- **Model download:** on first launch the app downloads `model.gguf` (≈6.7 GB, i.e. a Q6_K quantization of Qwen3-8B; the merged F16 export is ≈16 GB and must be quantized with `llama-quantize` first) from the configured URL into `Application Support/FitCoachApp/`. The chat input stays disabled until the download finishes; an interrupted download resumes automatically.
 - **Engine:** the on-device GGUF model is the only engine. Without the model file, the chat shows a "model unavailable" message.
 - **App icon** is currently blank (empty asset catalog). Add a 1024×1024 PNG to `Assets.xcassets/AppIcon.appiconset/` if desired.
 

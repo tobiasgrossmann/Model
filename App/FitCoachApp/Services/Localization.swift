@@ -3,7 +3,7 @@ import Combine
 import NaturalLanguage
 
 /// Languages the app (UI and coach) supports. German is the source language
-/// (`specs/coach_behavior_spec.json`) and the fallback for anything else.
+/// and the fallback for anything else.
 enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     case de, fr, it
 

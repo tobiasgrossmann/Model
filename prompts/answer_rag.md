@@ -1,0 +1,1 @@
+Beantworte die Frage in 2–5 Sätzen auf {language_name}. Stütze dich nur auf die RAG-Snippets und zitiere die verwendeten Dateinamen in eckigen Klammern direkt hinter der jeweiligen Aussage (z. B. [{example_file}]). Stelle am Ende keine Angebotsfrage. Rufe kein Tool auf.

@@ -1,0 +1,156 @@
+{
+  "_doc": "Teacher-written tool conversations (src/sources/llm_tools.mjs): scenario mix, writing styles, health topics and plan constraints.",
+  "scenario_weights": {
+    "plan_save": 45,
+    "health": 35,
+    "save_without_plan": 20
+  },
+  "vague_share": 0.3,
+  "pregnant_share": 0.06,
+  "styles": [
+    "kurz und sachlich",
+    "locker, mit leichter Umgangssprache",
+    "höflich und etwas ausführlicher",
+    "mit einer kurzen Begründung, warum die Person das möchte",
+    "direkt, als würde die Person schnell eine Nachricht tippen"
+  ],
+  "health_topics": [
+    {
+      "key": "sleep",
+      "text": "ihren Schlaf der letzten Zeit"
+    },
+    {
+      "key": "recovery",
+      "text": "ob sie heute gut erholt ist und trainieren kann"
+    },
+    {
+      "key": "activity",
+      "text": "wie aktiv sie zuletzt war (Bewegungsminuten, Stehstunden)"
+    },
+    {
+      "key": "bmi",
+      "text": "ihren BMI bzw. ihr Gewicht im Verhältnis zur Größe"
+    },
+    {
+      "key": "rhr",
+      "text": "ihren Ruhepuls"
+    },
+    {
+      "key": "hrv",
+      "text": "ihre Herzfrequenzvariabilität (HRV)"
+    },
+    {
+      "key": "summary",
+      "text": "einen Überblick über ihre aktuellen Gesundheitswerte"
+    },
+    {
+      "key": "energy",
+      "text": "ihren heutigen Kalorienverbrauch (aktive und Grundumsatz-Energie)"
+    }
+  ],
+  "pregnant_health_topics": [
+    "sleep",
+    "bmi",
+    "summary"
+  ],
+  "ingredient_patterns": {
+    "meat": "fleisch|schinken|hähnchen|hühn|huhn|pute|rind|schwein|speck|wurst|salami|lachs|thunfisch|forelle|fisch|garnele|poulet|volaille|boeuf|bœuf|porc|jambon|saumon|thon|poisson|crevette|viande|dinde|lardons|saucisse|pollo|manzo|maiale|prosciutto|salmone|tonno|pesce|gamber|carne|tacchino|salsiccia|bresaola",
+    "dairy": "milch|käse|joghurt|quark|skyr|butter|feta|mozzarella|sahne|frischkäse|lait|fromage|yaourt|yogourt|beurre|crème|latte|formaggio|yogurt|burro|panna|ricotta|parmigiano",
+    "egg": "\\bei\\b|eier|rührei|omelett|œuf|oeuf|omelette|uov|frittata",
+    "nuts": "nuss|nüsse|mandel|erdnuss|haselnuss|walnuss|cashew|pistazie|noix|noisette|amande|cacahuète|arachide|pistache|noci|nocciol|mandorl|pistacchi",
+    "equipment": "hantel|langhantel|kabelzug|maschine|gerät|fitnessstudio|studio|haltère|barre|machine|salle|manubri|bilanciere|palestra|macchinar|attrezz|\\bgewichte\\b|\\bpoids\\b"
+  },
+  "food_constraints": [
+    {
+      "id": "none",
+      "weight": 3,
+      "prompt": "",
+      "forbidden": []
+    },
+    {
+      "id": "vegetarian",
+      "weight": 2,
+      "prompt": "Die Person isst vegetarisch (kein Fleisch, kein Fisch).",
+      "forbidden": [
+        "meat"
+      ]
+    },
+    {
+      "id": "vegan",
+      "weight": 1,
+      "prompt": "Die Person isst vegan (keine tierischen Produkte).",
+      "forbidden": [
+        "meat",
+        "dairy",
+        "egg"
+      ]
+    },
+    {
+      "id": "nut_allergy",
+      "weight": 1,
+      "prompt": "Die Person hat eine Nussallergie (keine Nüsse, Mandeln, Erdnüsse).",
+      "forbidden": [
+        "nuts"
+      ]
+    },
+    {
+      "id": "lactose_free",
+      "weight": 1,
+      "prompt": "Die Person verträgt keine Laktose (keine Milchprodukte).",
+      "forbidden": [
+        "dairy"
+      ]
+    },
+    {
+      "id": "low_time",
+      "weight": 1,
+      "prompt": "Die Person hat wenig Zeit zum Kochen (einfache, schnelle Gerichte).",
+      "forbidden": []
+    },
+    {
+      "id": "budget",
+      "weight": 1,
+      "prompt": "Die Person hat ein kleines Budget.",
+      "forbidden": []
+    }
+  ],
+  "train_constraints": [
+    {
+      "id": "none",
+      "weight": 2,
+      "prompt": "",
+      "forbidden": [],
+      "max_minutes": null
+    },
+    {
+      "id": "no_equipment",
+      "weight": 2,
+      "prompt": "Die Person trainiert zu Hause ohne Geräte (nur Körpergewicht).",
+      "forbidden": [
+        "equipment"
+      ],
+      "max_minutes": null
+    },
+    {
+      "id": "short",
+      "weight": 2,
+      "prompt": "Die Person hat pro Einheit höchstens 30 Minuten Zeit.",
+      "forbidden": [],
+      "max_minutes": 30
+    },
+    {
+      "id": "dumbbells",
+      "weight": 1,
+      "prompt": "Die Person hat Kurzhanteln und Widerstandsbänder zu Hause.",
+      "forbidden": [],
+      "max_minutes": null
+    },
+    {
+      "id": "gym",
+      "weight": 1,
+      "prompt": "Die Person trainiert im Fitnessstudio.",
+      "forbidden": [],
+      "max_minutes": null
+    }
+  ]
+}

@@ -22,7 +22,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     }
 
     static let modelURL = URL(string: "https://patientstrength.blob.core.windows.net/b2c/model.gguf")!
-    static let estimatedModelSizeBytes: Int64 = 5_500_000_000 // Qwen3-8B Q4_K_M ≈ 5.0 GB
+    static let estimatedModelSizeBytes: Int64 = 7_200_000_000 // Qwen3-8B Q6_K ≈ 6.7 GB
 
     @Published private(set) var state: State = .idle
     @Published private(set) var bytesWritten: Int64 = 0

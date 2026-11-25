@@ -2,7 +2,8 @@
 // Usage: node tests/tool_eval/check_instructions_match.mjs
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { ROOT, toolInstructions } from "../../scripts/lib/app_format.mjs";
+import { ROOT } from "../../src/util.mjs";
+import { toolInstructions } from "../../src/app_format.mjs";
 
 const swift = execFileSync(path.join(ROOT, "tests/swift/LlamaEngineHarness/run.sh"), [], {
   env: { ...process.env, HARNESS_PRINT_TOOLS: "1" },

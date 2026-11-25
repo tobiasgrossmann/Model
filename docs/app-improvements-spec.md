@@ -42,7 +42,7 @@ Reference-chip UI (chat) is left unchanged. "Chips in the navigation" is interpr
 
 ### R3 Language setting
 - Supported: German (`de`), French (`fr`), Italian (`it`). Names shown in their own language: Deutsch, Français, Italiano.
-- Default on first launch: device language if supported, otherwise `de` (source language per `coach_behavior_spec.json`).
+- Default on first launch: device language if supported, otherwise `de` (German is the source language).
 - Stored in `UserDefaults` (`app.language`). Takes effect immediately, no restart.
 - Affects: all UI text, coach system prompt (`system_<lang>.md`), tool notices, plan fallback labels, `language` field of newly saved plans, date format in plan titles.
 - Setting lives in the new Settings tab (R7), picker with the three languages.

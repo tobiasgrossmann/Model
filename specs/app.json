@@ -1,0 +1,156 @@
+{
+  "_doc": "What the FitCoach iOS app sends to the on-device model. Mirrors App/FitCoachApp/Services/GGUFToolProtocol.swift (checked by tests/tool_eval/check_instructions_match.mjs).",
+  "greeting": "I am your local fitness coach. Ask about training, recovery, or nutrition.",
+  "system_prompt_file": "App/FitCoachApp/Resources/prompts/system_{lang}.md",
+  "retry_message": "The user wants the plan discussed above to be saved. Reply now ONLY with one tool block (save_food_plan or save_training_plan) containing that plan. No other text.",
+  "health_fields": [
+    "age",
+    "weight_kg",
+    "height_cm",
+    "sex",
+    "pregnancy_status",
+    "active_calories_burned",
+    "basal_energy_burned",
+    "exercise_minutes",
+    "stand_hours",
+    "sleep_duration_hours",
+    "hrv_ms",
+    "resting_heart_rate_bpm"
+  ],
+  "protocol": {
+    "title": "TOOL USE PROTOCOL",
+    "intro": "You have access to the following tools:",
+    "call_format": "To call a tool, your ENTIRE reply must be exactly one fenced JSON block in this format:",
+    "rules": [
+      "Call a tool only when the user's request clearly requires it.",
+      "If a request is vague, ask a short clarifying question instead of calling a tool.",
+      "Never announce a tool call in words (no \"I will fetch your data\"): either reply with the block only, or answer normally.",
+      "Never invent tool results or data.",
+      "If no tool is needed, answer normally in the user's language."
+    ]
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_user_health_data",
+        "description": "Return the user's latest health metrics (age, weight, sleep, HRV, exercise minutes).",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "save_food_plan",
+        "description": "Save a meal plan the user asked to keep. Only call when the plan was already shown in the chat.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "breakfast": {
+                        "type": "string"
+                      },
+                      "lunch": {
+                        "type": "string"
+                      },
+                      "dinner": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "breakfast",
+                      "lunch",
+                      "dinner"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "days"
+              ]
+            }
+          },
+          "required": [
+            "plan"
+          ]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "save_training_plan",
+        "description": "Save a training plan the user asked to keep. Only call when the plan was already shown in the chat.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "day": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "duration_minutes": {
+                        "type": "integer"
+                      },
+                      "frequency": {
+                        "type": "string"
+                      },
+                      "training": {
+                        "type": "string"
+                      },
+                      "focus": {
+                        "type": "string"
+                      },
+                      "notes": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "day",
+                      "title",
+                      "duration_minutes",
+                      "frequency",
+                      "training",
+                      "focus",
+                      "notes"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "days"
+              ]
+            }
+          },
+          "required": [
+            "plan"
+          ]
+        }
+      }
+    }
+  ]
+}

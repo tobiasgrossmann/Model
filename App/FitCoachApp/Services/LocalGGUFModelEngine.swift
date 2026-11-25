@@ -63,8 +63,8 @@ final class LocalGGUFModelEngine: ModelEngine {
         self.topP = topP
     }
 
-    /// 8 GB devices report slightly less than 8 * 2^30 bytes of physical memory.
-    static let minimumPhysicalMemory: UInt64 = 7_000_000_000
+    /// 12 GB devices report slightly less than 12 * 2^30 bytes of physical memory.
+    static let minimumPhysicalMemory: UInt64 = 11_000_000_000
 
     /// Bundle resource `model.gguf` first, then Application Support fallback.
     static func defaultModelPath() -> URL? {
@@ -111,10 +111,10 @@ final class LocalGGUFModelEngine: ModelEngine {
         guard let path = modelPath, FileManager.default.fileExists(atPath: path.path) else {
             throw ModelEngineError.modelNotFound(modelPath?.path ?? "no model path configured")
         }
-        // The ~5 GB Q4_K_M model needs ~6 GB at runtime: refuse early on devices with less RAM
+        // The ~6.7 GB Q6_K model needs ~7.5 GB at runtime: refuse early on devices with less RAM
         // instead of being killed by the system (simulator/Mac report plenty of memory).
         if ProcessInfo.processInfo.physicalMemory < Self.minimumPhysicalMemory {
-            throw ModelEngineError.modelLoadFailed("Not enough memory: this model needs a device with at least 8 GB RAM (iPad Air/Pro M1 or newer).")
+            throw ModelEngineError.modelLoadFailed("Not enough memory: this model needs a device with at least 12 GB RAM (iPad Pro M4/M5 or newer).")
         }
         progress?(.loadingModel)
 

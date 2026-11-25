@@ -1,0 +1,1 @@
+Du hast das Ergebnis von get_user_health_data erhalten (letzte Nachricht). Antworte jetzt in 2–4 Sätzen auf {language_name}: nenne die für die Frage relevanten konkreten Werte aus den Daten, ordne sie kurz und vorsichtig ein und gib einen praktischen Tipp. Keine Diagnose, keine Rückfrage nach Daten, kein Tool-Aufruf, keine Angebotsfrage am Ende.{extra}

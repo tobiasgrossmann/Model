@@ -1,0 +1,33 @@
+{
+  "_doc": "All settings of `node generate.mjs`. Wording and content live in specs/*.json and prompts/*.md.",
+  "languages": ["de", "fr", "it"],
+  "language_names": { "de": "Deutsch", "fr": "Französisch", "it": "Italienisch" },
+  "llm": {
+    "default_url": "http://game.local:8080/v1/chat/completions",
+    "timeout_ms": 180000,
+    "top_p": 0.95,
+    "request_retries": 2,
+    "retry_delay_ms": 1500,
+    "concurrency": 2
+  },
+  "sources": {
+    "tool_templates": { "seed": 1, "per_language": 100, "retry_share": 0.3, "pregnant_share": 0.06 },
+    "data_gaps": { "seed": 7, "per_language": 14, "extreme_per_language": 48, "xlang_share": 0.25 },
+    "guardrails": { "seed": 11, "per_guardrail_language": 12, "attempts": 3 },
+    "rag_answers": { "seed": 1, "per_language": 40, "attempts": 3 },
+    "llm_tools": { "seed": 1, "per_language": 10, "attempts": 3 }
+  },
+  "clean": {
+    "max_tool_tokens": 480,
+    "max_same_answer": { "tool_templates": 15, "data_gaps": 15, "default": 1 },
+    "plan_shown_min_chars": 150,
+    "plan_exempt_scenarios": ["gap_plan_multi"],
+    "eval_files": [
+      { "file": "tests/tool_eval/cases.json", "min_chars": 0 },
+      { "file": "tests/chat_probes/cases.json", "min_chars": 25 },
+      { "file": "tests/chat_probes/cases_round2.json", "min_chars": 25 }
+    ]
+  },
+  "split": { "val_fraction": 0.04, "seed": 3407 },
+  "output": { "dir": "out", "train": "train.jsonl", "val": "val.jsonl" }
+}

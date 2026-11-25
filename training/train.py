@@ -4,7 +4,7 @@
 Differences to the previous train.py:
   * loss only on assistant replies (train_on_responses_only), as docs/generator.md assumes
   * every config key is read from training-config.yaml (no silent defaults)
-  * validation set (split by conversation, see scripts/split_train_val.mjs)
+  * validation set (out/val.jsonl, split by conversation by generate.mjs)
 
 Usage:
   python train.py
