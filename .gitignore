@@ -1,3 +1,7 @@
 .build
 # Built by App/build_llama_xcframework.sh (too large for git)
 App/FitCoachApp/Frameworks/llama.xcframework/
+model.gguf
+qwen3-8b-health-q6_k.gguf
+*.gguf
+out/
