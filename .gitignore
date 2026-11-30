@@ -5,3 +5,5 @@ model.gguf
 qwen3-8b-health-q6_k.gguf
 *.gguf
 out/
+node_modules/
+presentation_fitcoach/node_modules/

@@ -1,0 +1,76 @@
+# FitCoach · Mermaid-Quellen zu den Abbildungen
+# Zuordnung: Anhang D = Abbildung 1 und 2, Anhang E = Abbildung 3.
+# MARP rendert keine Mermaid-Fences; die Folien zeigen die Abbildungen als HTML/CSS.
+# Diese Quellen sind die Arbeitsfassung für einen Mermaid-Renderer
+# (mermaid-cli, VS-Code-Vorschau, Confluence-Macro) und für die Nachpflege.
+
+## Abbildung 1 · Aufbau: jede Schicht liegt auf dem Gerät
+
+```mermaid
+flowchart TB
+  subgraph DEV["iPad · vollständig offline, kein Cloud-Fallback"]
+    UI["SwiftUI-Oberfläche<br/>Chat · Training · Ernährung · Profil"]
+    CS["ChatStore<br/>Dialogstatus, letzte 12 Nachrichten"]
+    CE["ConversationEngine<br/>System-Prompt, ChatML-Aufbau"]
+    GR["Guardrails<br/>17 Regeln: Freigabe, Umbau oder Ausstieg"]
+    RAG["RAG-Wissensbasis<br/>91 Fachdokumente, lokal eingebettet"]
+    TR["ToolRegistry<br/>drei Werkzeuge"]
+    LLM["llama.cpp als llama.xcframework<br/>Qwen3-8B Q6_K, 6,7 GB, 4096 Tokens, Metal GPU"]
+    DB[("SwiftData<br/>Profile, Trainingspläne, Protokolle")]
+    HK[("HealthKit<br/>Schlaf, Puls, Aktivität")]
+    UI --> CS --> CE --> GR --> LLM
+    CE --> RAG
+    GR --> TR
+    LLM -->|"Werkzeug gerufen"| TR
+    TR --> DB
+    CE --> DB
+    HK --> CS
+  end
+  MILL["Migros-Suche<br/>nicht offiziell dokumentiert"]
+  TR -.->|"nur nach Zustimmung, nur Zutatenbegriffe, nie Personendaten"| MILL
+```
+
+## Abbildung 2 · Datenfluss einer Anfrage
+
+```mermaid
+sequenceDiagram
+    participant N as Nutzer
+    participant A as App
+    participant G as Guardrails
+    participant R as RAG mit 91 Dokumenten
+    participant L as llama.cpp mit Qwen3-8B
+    participant T as Werkzeuge
+    N->>A: Frage in Deutsch, Französisch oder Italienisch
+    A->>G: Eingabe prüfen
+    G-->>A: erkannte Sprache, Warnsignale, Themenfreigabe
+    A->>R: passende Textstellen suchen
+    R-->>A: Textstellen mit Belegnummer
+    A->>L: Prompt aus Wissen, Kontext und eigenen Daten
+    L-->>A: Antwort oder Werkzeugaufruf
+    alt Werkzeug gerufen
+        A->>T: Ausführung auf dem Gerät
+        T-->>A: Ergebnis
+        A->>L: zweiter Umlauf mit Ergebnis
+    end
+    L-->>A: fertige Antwort
+    A->>N: Text mit Quellenangabe, optional Plan zum Speichern
+    Note over A,L: Kein Netzwerkzugriff. Der einzige mögliche Abgang ist die Warenkorb-Suche nach Zutaten.
+```
+
+## Abbildung 3 · Trainingsdaten-Generator in fünf Stufen
+
+```mermaid
+flowchart LR
+  subgraph Q1["1 Quellen"]
+    A1["Apple-Wissensbasis"]
+    A2["Ernährungsfachtext"]
+    A3["Teacher-LLM für Gesprächsverläufe und Pläne"]
+  end
+  Q1 --> P2["2 Prüfung<br/>Sprache · Länge · Quellenbezug · Themen- und Sicherheitsgrenzen"]
+  P2 --> P3["3 Bereinigung<br/>Duplikate entfernt · Train und Validierung nach Gespräch getrennt"]
+  P3 --> P4["4 Feinabstimmung<br/>LoRA r=16, 2 Epochen, Basismodell Qwen3-8B"]
+  P4 --> P5["5 Geräte-Test<br/>39 Fälle in drei Sprachen"]
+  P5 --> OUT["Modell Qwen3-8B Q6_K im App-Bundle<br/>97,4 Prozent korrekte Aktionen"]
+  P2 -.->|"abgelehnte Sätze"| DROP["verworfen"]
+  P5 -.->|"Befund wird neue Regel oder neues Beispiel"| A3
+```

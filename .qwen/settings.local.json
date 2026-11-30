@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /Users/tobiasgrossmann/REPO/Model && ls -la && echo \"---DOCS---\" && find . -maxdepth 3 -iname \"docs\" -type d && echo \"---PRESENTATION---\" && ls -la presentation/ 2>/dev/null)",
+      "Bash(cd /Users/tobiasgrossmann/REPO/Model && echo \"===TREE docs===\" && find docs -type f | sort && echo \"\" && echo \"===SIZES===\" && find docs -type f -exec ls -la {} \\\\; | awk '{print $5, $9}')",
+      "Bash(cd /Users/tobiasgrossmann/REPO/Model && echo \"===presentation/assets===\" && find presentation -type f | sort && echo \"\" && echo \"===README===\" && cat README.md)",
+      "Bash(cd /Users/tobiasgrossmann/REPO/Model && echo \"===deck.js===\" && wc -l presentation/assets/deck.js presentation/assets/style.css && echo \"---\" && head -40 presentation/assets/deck.js && echo \"===STYLE===\" && head -40 presentation/assets/style.css)",
+      "Bash(find /Users/tobiasgrossmann/REPO/Model -type f -not -path \"*/node_modules/*\" -not -path \"*/.git/*\" | head -100)",
+      "Bash(ls -la /Users/tobiasgrossmann/REPO/Model && find /Users/tobiasgrossmann/REPO/Model -maxdepth 2 -type d -not -path '*/node_modules*' -not -path '*/.git/*' | head -60)",
+      "Bash(wc -l /Users/tobiasgrossmann/REPO/Model/out/*.jsonl 2>/dev/null; ls -la /Users/tobiasgrossmann/REPO/Model/out; echo ---; wc -l /Users/tobiasgrossmann/REPO/Model/training/*.jsonl 2>/dev/null; ls -la /Users/tobiasgrossmann/REPO/Model/training)",
+      "Bash(find /Users/tobiasgrossmann/REPO/Model/App -name \"*.swift\" -not -path \"*Framework*\" | sort; echo \"---COUNT---\"; find /Users/tobiasgrossmann/REPO/Model/App -name \"*.swift\" -not -path \"*Framework*\" | wc -l; echo \"---LINES---\"; find /Users/tobiasgrossmann/REPO/Model/App -name \"*.swift\" -not -path \"*Framework*\" -exec wc -l {} + | tail -1; echo \"---LINES-INDIVIDUAL---\"; find /Users/tobiasgrossmann/REPO/Model/App -name \"*.swift\" -not -path \"*Framework*\" -exec wc -l {} +)",
+      "Bash(cd /Users/tobiasgrossmann/REPO/Model && node -e \"\nconst fs=require\\('fs'\\);\nconst c=JSON.parse\\(fs.readFileSync\\('tests/tool_eval/cases.json','utf8'\\)\\);\nconsole.log\\('type:',Array.isArray\\(c\\)?'array':'object keys='+Object.keys\\(c\\).join\\(','\\)\\);\nconst arr=Array.isArray\\(c\\)?c:\\(c.cases||[]\\);\nconsole.log\\('total cases:',arr.length\\);\nconst langs={};const cats={};\nfor\\(const x of arr\\){const l=x.language||x.lang||'?';langs[l]=\\(langs[l]||0\\)+1;const k=x.category||x.kind||'?';cats[k]=\\(cats[k]||0\\)+1;}\nconsole.log\\('langs:',JSON.stringify\\(langs\\)\\);\nconsole.log\\('cats:',JSON.stringify\\(cats\\)\\);\nconsole.log\\('first case:',JSON.stringify\\(arr[0],null,1\\).slice\\(0,900\\)\\);\n\")"
+    ]
+  }
+}
