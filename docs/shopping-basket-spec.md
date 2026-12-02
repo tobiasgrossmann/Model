@@ -1,6 +1,6 @@
 # Shopping Basket Spec (FitCoachApp)
 
-Status: specified and verified (API calls and extraction tested), not implemented. Scope: `App/FitCoachApp` (SwiftUI, iOS 17+). Goal: the user turns the saved food plans into one shopping basket for the whole app, finds the matching Migros products in the app and opens them in the Migros online shop to buy them.
+Status: implemented and tested (what is covered and what is not: `shopping-basket-implementation.md`). R8, the always visible image, price and link with a price refresh, was added 2026-12-02, together with R9 (every item gets the picture and the price of the first product found) and R10 (delete button in the row). Scope: `App/FitCoachApp` (SwiftUI, iOS 17+). Goal: the user turns the saved food plans into one shopping basket for the whole app, finds the matching Migros products in the app and opens them in the Migros online shop to buy them.
 
 Decisions taken: one basket for the whole app, filled from any food plan. The unofficial Migros web API is used and the app sends a browser User-Agent; the risk that the API changes or blocks the app is accepted.
 
@@ -10,6 +10,8 @@ Decisions taken: one basket for the whole app, filled from any food plan. The un
 |---|---|
 | Product search | **Works**, verified on 2026-11-25 with `URLSession` (the same HTTP stack as the app). Needs a guest token first and a second call for product details (section 6). Not possible with `curl` (Cloudflare returns 403 for it, also with browser headers), so the app must be tested with `URLSession`, see `App/Tools/migros_probe.swift`. |
 | Product page link | Delivered by the API (`productUrls`, `https://www.migros.ch/de/product/<migrosId>`). |
+| Product image and price | Delivered by the API (`images`, `offer.price.effectiveValue`, `offer.quantity`). Individual articles can lack them; the row then shows a placeholder or "Preis nicht verfügbar". |
+| Current price of a chosen article | **Works.** One product-cards call answers every uid it is given (measured live 2026-12-02: 60 of 60, a 12-article batch fully priced and imaged), so a whole basket is read back in one request (R8). |
 | Real shopping cart in the Migros shop | **Not possible.** No add-to-cart call without a login. The basket is a local list; the purchase happens in the shop. |
 | Food plans as input | **Usable as they are.** The dishes name their ingredients, so the search terms can be derived from them (section 3). The ingredients must be extracted from the free text; this is done by the on-device model with a new app-side prompt (R2). Tested with the real GGUF on 48 plans: 100% valid JSON, 98% of the meals covered, 93% of the extracted items find a Migros product (section 3.3). |
 | Generator prompts, system prompts, tools, training data | **No change.** Only a new extraction prompt in the app is added. The extraction test (section 3.3) passed, so no retraining is needed. |
@@ -135,14 +137,23 @@ The model is the fine-tuned coach (tool-protocol training, thinking switched off
 
 ### R3 Product search per item
 - The row action "Find products" runs: guest token (if none), autocomplete, product-cards. Shows up to 5 products in a sheet: image (`AsyncImage`), title, quantity, price if present, a note "In store only" for `INSTORE_ONLY`, and a "Choose" action.
-- Requests start only on user action, except when the setting "Search products automatically" is on (default off). Max. one running search per item; a new one cancels the old one.
+- Automatic search is on by default (`shopping.autoSearch`, on first launch): an item without an article is searched by itself, so the row shows picture and price without a tap (R9). The user can switch it off in Settings; until then requests start only on user action. Max. one running search per item; a new one cancels the old one.
 - States: loading, results, no products ("No products found", edit the term and retry), error (offline, blocked, bad response) with retry and the search link (R5).
 - A product chosen for an item is saved with the item.
+- Renaming an item drops the products found for the old name; with automatic search on, the new name is searched again.
 
 ### R4 Basket display
 - Sections "To buy" and "Bought".
-- A row shows the item name; if a product is chosen: image, title, quantity, price, and the button "Open in Migros".
-- Swipe to delete; toolbar menu "Clear bought items" and "Clear list" (confirmation).
+- A row always shows the three things the user needs in the shop, whatever the state of the search:
+  - image of the article from the Migros image server; a placeholder in the same frame when the API gave
+    no image URL, so the rows stay aligned;
+  - price as `CHF 3.40` (`ShoppingFormat.price`; Migros prices are always CHF, so the text does not
+    follow the app language), or "Preis nicht verfügbar" when the article carries no price;
+  - a link: the product page of the chosen article (R5), or the Migros site search of the item name
+    when there is no article yet (no results, failed search, search not started).
+- When a search returns products, the first hit becomes the article of the item without asking, so the
+  row shows image, price and link immediately. An article the user chose in the list is never replaced.
+- Every row has a delete button (trash) that removes the item at once (R10); swipe to delete and the long-press menu do the same. Toolbar menu "Refresh prices", "Clear bought items" and "Clear list" (confirmation).
 - No price sum in v1 (prices can be missing).
 
 ### R5 Links to the shop
@@ -150,9 +161,42 @@ The model is the fine-tuned coach (tool-protocol training, thinking switched off
 - Item without product, or the API fails: `https://www.migros.ch/<lang>/search?query=<percent-encoded name>`.
 - No multi-item link exists; the user opens the items one by one.
 
+### R8 Current price, image and link
+The data of an article is a snapshot of the search that found it; prices change. So the chosen articles of the basket are read back:
+- One call per basket: product-cards (2.3) with the uids of the chosen articles, in basket order, each uid once. A request of this size is answered completely (measured live 2026-12-02: 60 of 60 requested uids answered, 12 of 12 priced and imaged), so no search is involved. More than `maxUIDsPerRequest` (40) uids are read in several requests.
+- Triggers: opening the Shopping tab (once), pull to refresh, and the menu item "Refresh prices" — the last two ignore the interval. Nothing happens without consent (R6), without chosen articles, or while a refresh already runs.
+- Interval: automatic refreshes are at most one per 15 minutes (`ShoppingViewModel.priceRefreshInterval`), counted from the last successful read; the timestamp is in memory only.
+- Feedback while it runs: a banner "Preis wird geprüft …". After a failure the banner names the reason and offers "Preise aktualisieren" again.
+- An article Migros no longer answers keeps the price, image and link the basket already has. A failed refresh never removes data.
+
+
+### R9 Picture and price of every item
+The picture and the price have to be in the list without the user doing anything for them:
+- The **first product Migros finds** for the item name becomes the article of the item: no tap, no
+  choice dialog. The list of up to 5 results (R3) stays available for a better pick, and an article
+  the user picked is never replaced by a later search.
+- Who starts the search: adding an item, renaming it, the ingredients of a plan (R2), and opening the
+  Shopping tab. Opening the tab searches every item that has no article yet, in list order, one at a
+  time (`ShoppingViewModel.fillMissingProducts()`).
+- **One attempt per item and app run**: an item Migros answered with nothing, or with an error, is not
+  asked again the next time the tab is opened, because that would repeat the same failing call on
+  every visit. Pull to refresh and "Find products" do try again.
+- Consent (R6) stays the gate: without it the tab starts no request and opens no dialog; the row keeps
+  the Migros site-search link of R5.
+- "Search products automatically" now defaults to on. Switching it off in Settings also switches off
+  the pass over the basket: with it off, picture and price appear after "Find products".
+- An article that has no image URL or no price keeps its placeholder and "Preis nicht verfügbar" (R4);
+  the first hit is still its article, so the product link is there.
+
+### R10 Delete button
+- Every row of both sections shows a trash button. It removes the item, its search state and a search
+  of it that is still running. No confirmation: a row is cheap to add again, "Clear list" asks.
+- The ways to delete that already exist stay: swipe left, long-press menu, "Clear bought items",
+  "Clear list".
+
 ### R6 Privacy and consent
 - First product search shows a one-time dialog: "To find products, the item name is sent to migros.ch. No health data or plans are sent." Buttons "Allow" and "Cancel". Answer stored (`shopping.searchConsent`).
-- Settings: new section "Shopping" with the switch "Product search with Migros" and the automatic-search switch.
+- Settings: new section "Shopping" with the switch "Product search with Migros" and the automatic-search switch (on by default since R9).
 - The ingredient extraction (R2) runs on the device and needs no consent.
 - Update `modelPrivacy`: "Conversations and health data are processed on the device. Only product searches contact Migros, if you allow it."
 
@@ -183,7 +227,9 @@ struct MigrosProduct: Codable, Hashable {
 }
 ```
 
-- `ShoppingStore` (`@MainActor ObservableObject`, same pattern as `PlanStore`): `items`, `add`, `rename`, `toggleBought`, `setProduct`, `delete`, `clearBought`, `clearAll`, `merge(names:sourcePlanID:)`. Atomic write to `shopping-list.json` in Application Support; storage directory injectable for tests; a failed write never crashes the app.
+- `ShoppingStore` (`@MainActor ObservableObject`, same pattern as `PlanStore`): `items`, `add`, `rename`, `toggleBought`, `setProduct`, `updateProduct`, `delete`, `clearBought`, `clearAll`, `merge(names:sourcePlanID:)`, `chosenUIDs`. Atomic write to `shopping-list.json` in Application Support; storage directory injectable for tests; a failed write never crashes the app.
+- `updateProduct(_:)` replaces a chosen article with the fresh answer of the same uid; a uid the basket does not have is ignored. `chosenUIDs` lists the uids of the chosen articles in basket order, each once (R8).
+- `ShoppingFormat.price(_:)` renders `CHF 3.40` — two decimals, no thousands separators, independent of the app language.
 - Injected as `EnvironmentObject` in `FitCoachAppApp`.
 - Deleting a food plan does not delete its items.
 
@@ -192,6 +238,10 @@ struct MigrosProduct: Codable, Hashable {
 ```swift
 protocol ProductSearching {
     func search(_ term: String, language: AppLanguage) async throws -> [MigrosProduct]
+
+    /// Fresh data of already known articles, in the order of `uids`; an article Migros does not
+    /// answer is missing from the result, so the caller keeps what it has.
+    func products(forUIDs uids: [Int], language: AppLanguage) async throws -> [MigrosProduct]
 }
 ```
 `MigrosService` implements it with `URLSession` (injectable via `URLProtocol` for tests). Steps:
@@ -200,6 +250,8 @@ protocol ProductSearching {
 3. Product cards (2.3) with `storeType: "OFFLINE"`, `region: "national"`, `ongoingOfferDate` = today 00:00:00 (device calendar, `yyyy-MM-dd'T'00:00:00`).
 4. Map to `MigrosProduct`: drop entries without `migrosId`, `title` or `productUrls`; sort by `productIds`; replace `{stack}` in the image URL; `inStoreOnly = productAvailability == "INSTORE_ONLY"`.
 5. `401` on step 2 or 3: new token, repeat once. Then `.unauthorized`.
+
+`products(forUIDs:)` skips the autocomplete of a search: it de-duplicates the uids, asks product-cards (step 3) for them in chunks of `maxUIDsPerRequest` (40, see R8), maps them as in step 4 and returns the answer in the requested order. It needs consent (R6) and sends nothing without it.
 
 Errors: `.offline`, `.blocked` (403/429), `.unauthorized`, `.badResponse`, `.noConsent`. Timeout 10 s per call, no further retries.
 Browser identity: Safari-on-iPhone `User-Agent` and the headers of 2.4. No cookies stored, no bot-protection challenge handling: if Cloudflare answers with a block page, the error is `.blocked` and the R5 fallback applies. The User-Agent and `Peer-Id` version are constants in one place so they can be updated when the site changes.
@@ -222,6 +274,8 @@ Browser identity: Safari-on-iPhone `User-Agent` and the headers of 2.4. No cooki
 
 ## 8. Localization keys (de / fr / it)
 
+`shoppingSearchOnMigros` (In Migros suchen / Chercher sur Migros / Cerca su Migros), `shoppingRefreshPrices` (Preise aktualisieren / Actualiser les prix / Aggiorna i prezzi), `shoppingPriceUpdating` (Preis wird geprüft … / Vérification du prix … / Verifica del prezzo …), `shoppingPriceUnknown` (Preis nicht verfügbar / Prix non disponible / Prezzo non disponibile) for R8.
+
 `tabShopping` (Einkauf / Courses / Spesa), `shoppingTitle`, `shoppingEmpty`, `shoppingToBuy`, `shoppingBought`, `shoppingAddItem`, `shoppingFromPlan`, `shoppingFindProducts`, `shoppingChoose`, `shoppingOpenInMigros`, `shoppingInStoreOnly`, `shoppingNoProducts`, `shoppingRetry`, `shoppingErrOffline`, `shoppingErrBlocked`, `shoppingErrBadResponse`, `shoppingExtractFailed`, `shoppingClearBought`, `shoppingClearAll`, `shoppingConsentTitle`, `shoppingConsentMessage`, `shoppingConsentAllow`, `settingsShoppingSection`, `settingsShoppingSwitch`, `settingsShoppingAuto`, `modelPrivacy` (updated). The existing completeness test (de/fr/it, same format specifiers) covers them.
 
 ## 9. Tests
@@ -232,8 +286,15 @@ Browser identity: Safari-on-iPhone `User-Agent` and the headers of 2.4. No cooki
 - Live search eval (manual): the terms of `out/extraction_eval.json` through autocomplete, hit rate at least 90%.
 - `MigrosServiceTests` with `URLProtocol` stubs and the fixtures in `App/FitCoachAppTests/Fixtures/`: request method, URL, headers (`leshopch`, `Migros-Language`) and bodies of the three calls; mapping (price missing, quantity missing, `INSTORE_ONLY`, image `{stack}`); order by `productIds`; empty `productIds`; `401` triggers exactly one token refresh; `403` maps to `.blocked`; invalid JSON maps to `.badResponse`; no request without consent.
 - `ShoppingLinkTests`: search URL per language, percent-encoding ("Äpfel rot"), product URL host check.
+- `ShoppingFormatTests`: `CHF 3.40`, two decimals for whole and zero prices, no thousands separators.
+- `ShoppingStoreTests` (R8): `updateProduct` replaces the article of the same uid and ignores unknown ones, fresh data survives a restart, `chosenUIDs` in basket order without repeats.
+- `ShoppingViewModelTests` (R3, R8): the top hit becomes the article of an item after a search and after an automatic search, and never replaces a chosen article; renaming re-searches with automatic search on. Price refresh: one batch call in basket order without repeats, updated price in the store, skipped without consent / without chosen articles / twice inside the interval, `force` reads again, `.updating` while it runs, only one refresh at a time, a failure keeps the stored article and reports the reason, an unanswered uid keeps its data.
+- `MigrosServiceTests` (R8): the article read sends no autocomplete, one product-cards body with the requested uids in order, repeated uids once, chunks of 40 for larger baskets, missing articles are absent instead of failing, no uid means no request, a refreshed token is used, `.blocked` / `.noConsent` as for a search.
+- `MigrosLiveTests` (opt-in, needs network; R3, R8): `cd tests/swift && MIGROS_LIVE_TESTS=1 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter MigrosLiveTests`. Guest token, autocomplete, product-cards fields the decoder reads as optional, the app search path in de/fr/it, an unknown term as empty state, and one batch of 12 chosen uids read through `products(forUIDs:)` — every uid answered, in the requested order, at least one priced and one with an image. Run before a release and when the product search stops working; when one fails, fix the service, re-record the fixtures and re-run the normal suite.
+- `ShoppingViewModelTests` (R9, R10): opening the tab searches every item without an article, in basket order, one at a time, and the first hit becomes the article of the row; an item that already has an article, and an item whose search is already running, are left alone; without consent nothing is requested and no dialog opens; an item already tried in this run is asked again only when forced; deleting an item while its automatic search runs removes the item, its state, and its late answer.
+- `ShoppingSettingsTests` (R9): consent defaults to off, automatic search defaults to on, and a switch the user turned off stays off after a restart.
 - Live check (manual, needs network): run `App/Tools/migros_probe.swift`; it prints the status of each call and the mapped products. Run it before a release and when the feature stops working.
-- Manual check on a device: plan to basket, product search, open product in Safari, offline, language switch.
+- Manual check on a device: plan to basket, product search, open product in Safari, offline, language switch. R8: pull to refresh with a chosen article, airplane mode during a refresh, an item without an article still offers the Migros search link.
 
 ## 10. Out of scope (v1)
 
@@ -247,3 +308,5 @@ Cart or checkout, login, price sums, quantities and units, online assortment by 
 4. `MigrosService` with fixtures and tests, product sheet, consent (R3, R6).
 5. `IngredientExtractor` and the plan button (R1, R2).
 6. Localization, `App/README.md`, device check.
+7. 2026-12-02: R8 (always image, price and link; automatic and manual price refresh of the chosen articles).
+8. 2026-12-02: R9 (picture and price of every item, from the first hit, including the pass over the basket when the tab opens) and R10 (delete button in the row).

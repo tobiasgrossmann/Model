@@ -17,6 +17,10 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 - **On-device GGUF inference** via llama.cpp (`LocalGGUFModelEngine`) — the **only** engine (no remote or rule-based fallback)
 - **Automatic model download** on first launch (or whenever the model is missing) with progress + resume + retry (`ModelDownloader`)
 - **Localized coach system prompts** (DE/FR/IT) with locale-aware loader (`CoachPromptProvider`)
+- **Shopping basket** (new tab between Plans and Settings): one app-wide list, sections To buy / Bought, manual items, rename, swipe to delete, clear bought / clear all — persisted to `shopping-list.json`
+- **"Add to shopping list"** on a food plan: the on-device model extracts the ingredients of the plan (its own prompt, temperature 0.2, chunked per 7 days) with progress and cancel; the result is merged into the basket for review
+- **Migros product search** per item (unofficial www.migros.ch API): up to 5 products with image, quantity, price and an "in store only" note, one product choosable per item; automatic search is opt-in and runs one item at a time
+- **Explicit privacy consent** for product searches: the item name is the only thing sent to migros.ch, extraction and everything else stay on the device (Settings → Shopping)
 
 ## Project structure
 
@@ -28,11 +32,17 @@ This folder contains an iPhone SwiftUI app scaffold for your local fitness train
 - `FitCoachApp/Models/PlanSummary.swift` — title/summary text for saved plans
 - `FitCoachApp/Resources/{de,fr,it}.lproj/InfoPlist.strings` — localized HealthKit permission text (follows the device language, not the in-app setting)
 - `FitCoachApp/Resources/RAG/` bundled RAG docs
-- `FitCoachApp/Resources/prompts/` localized coach system prompts (`system_de.md`, `system_fr.md`, `system_it.md`)
+- `FitCoachApp/Resources/prompts/` localized coach system prompts (`system_de.md`, `system_fr.md`, `system_it.md`) and the ingredient-extraction prompts (`ingredients_de.md`, `ingredients_fr.md`, `ingredients_it.md` — copies of `tests/extraction_eval/prompts/`, change only together with a new eval run)
+- `FitCoachApp/Models/ShoppingModels.swift` — `ShoppingItem`, `MigrosProduct`
+- `FitCoachApp/Services/ShoppingStore.swift` — the one basket + atomic `shopping-list.json` writes (storage directory injectable for tests)
+- `FitCoachApp/Services/MigrosService.swift` — guest token, autocomplete, product cards, mapping, errors (`URLSession` injectable via `URLProtocol`)
+- `FitCoachApp/Services/IngredientExtractor.swift` — meal lines, 7-day chunking, tolerant JSON parsing, cleanup rules
+- `FitCoachApp/ViewModels/ShoppingViewModel.swift` — search states, consent, automatic search queue, extraction state (all rules, so they are testable)
+- `FitCoachApp/Views/ShoppingView.swift` — basket, empty state, add sheet, product sheet
 - `FitCoachApp/FitCoachApp.xcodeproj` — ready-to-build Xcode project (iOS 17+)
 - `FitCoachApp/Frameworks/llama.xcframework` — llama.cpp inference library (see below)
 - `build_llama_xcframework.sh` — rebuilds `llama.xcframework` from llama.cpp sources
-- `tests/swift/` — standalone SwiftPM test package (83 tests)
+- `tests/swift/` — standalone SwiftPM test package (209 tests, 5 of them opt-in live checks)
 - `sync_rag_to_app.sh` helper to sync repository `rag/` documents
 
 ## On-device GGUF model (llama.cpp)
@@ -107,6 +117,34 @@ Runtime notes:
 Recommended model size for iPad: Q6_K (≈6.7 GB) of an 8B model on 12 GB iPads;
 Q4_K_M (≈5 GB) on 8 GB iPads. Larger models (Q8_0, 8.7 GB) are too close to the memory limit.
 
+## Shopping basket (Migros product search)
+
+Spec: [`docs/shopping-basket-spec.md`](../docs/shopping-basket-spec.md) · what was built and
+what is still unverified: [`docs/shopping-basket-implementation.md`](../docs/shopping-basket-implementation.md)
+
+Flow: food plan detail → “Add to shopping list” → the on-device model reads the ingredients
+(15–30 s per plan, progress bar + cancel) → items merged into the one basket → per item
+“Find products” → choose one of up to 5 Migros products → “Open in Migros” in the browser.
+
+- **Network:** only the item name goes to `www.migros.ch` (autocomplete + product-cards, guest
+  token kept in memory, 10 s timeout, no retries except one token refresh on `401`). Consent is
+  asked once and shown in Settings → Shopping; without it no request is sent, and the item only
+  gets a Migros search link. Plan text and health data are never sent.
+- **Errors:** offline / blocked (403, 429) / bad response each have their own message, plus a
+  retry and the search link as fallback.
+- **Fixtures** of the recorded API answers: `App/FitCoachAppTests/Fixtures/migros_*.json`
+  (used by `MigrosServiceTests` through a `URLProtocol` stub — the tests never touch the network).
+- **Live check** before a release, or when the search stops working (needs network):
+  `cd tests/swift && MIGROS_LIVE_TESTS=1 swift test --filter MigrosLiveTests` — real calls to
+  `www.migros.ch` with the app's own request identity, in all three app languages. It asserts that
+  the token header, the three endpoints and every field the app maps are still there, so a Migros
+  change turns up as a failing test with a hint about which constant or field moved. Skipped by
+  `swift test` without that variable.
+- **Ad hoc probe** of the same three calls: `App/Tools/migros_probe.swift` — copy it to a
+  `main.swift` and compile (`cp App/Tools/migros_probe.swift /tmp/probe/main.swift && cd /tmp/probe && swiftc -o probe main.swift && ./probe`).
+  It prints the status of every call and the mapped products; its hard-coded date and terms are
+  edited in the file.
+
 ## Open and run
 
 The Xcode project is complete and ready to build:
@@ -131,9 +169,13 @@ prompt loading, tool-call protocol, models):
 ```bash
 cd tests/swift
 swift test
+
+# plus the opt-in network checks against www.migros.ch
+MIGROS_LIVE_TESTS=1 swift test --filter MigrosLiveTests
 ```
 
-83 tests (2 known failures not related to the app UI: dictionary key order in `GGUFToolProtocolTests.testCompactSchemaObjectWithProperties` and `ModelDownloadStorageTests.testFinalizeDownloadHandlesStaleDirectoryAndDataFile`). If `swift test` reports a missing `XCTest`, run it with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. The package symlinks the testable sources from `FitCoachApp/` (see
+209 tests, 5 of them skipped unless `MIGROS_LIVE_TESTS=1` (the live Migros checks), 2 known failures
+not related to this work (dictionary key order in `GGUFToolProtocolTests.testCompactSchemaObjectWithProperties`, stale temp directory in `ModelDownloadStorageTests.testFinalizeDownloadHandlesStaleDirectoryAndDataFile`). If `swift test` reports a missing `XCTest`, run it with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. The package symlinks the testable sources from `FitCoachApp/` (see
 `tests/swift/Sources/FitCoachCore/`); iOS-only files (HealthKit, SwiftUI views,
 llama.cpp engine, model downloader) are excluded.
 

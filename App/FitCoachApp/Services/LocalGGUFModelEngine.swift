@@ -86,12 +86,18 @@ final class LocalGGUFModelEngine: ModelEngine {
     func chat(
         messages: [ChatMessage],
         tools: [ToolSpec],
+        temperature: Float?,
         progress: (@Sendable (GenerationProgress) -> Void)?
     ) async throws -> LLMTurn {
         try await withCheckedThrowingContinuation { continuation in
             engineQueue.async {
                 do {
-                    let turn = try self.generate(messages: messages, tools: tools, progress: progress)
+                    let turn = try self.generate(
+                        messages: messages,
+                        tools: tools,
+                        temperature: temperature,
+                        progress: progress
+                    )
                     continuation.resume(returning: turn)
                 } catch {
                     continuation.resume(throwing: error)
@@ -192,6 +198,7 @@ final class LocalGGUFModelEngine: ModelEngine {
     private func generate(
         messages: [ChatMessage],
         tools: [ToolSpec],
+        temperature requestedTemperature: Float?,
         progress: (@Sendable (GenerationProgress) -> Void)?
     ) throws -> LLMTurn {
         try ensureLoaded(progress: progress)
@@ -200,6 +207,22 @@ final class LocalGGUFModelEngine: ModelEngine {
         }
         guard let vocab = llama_model_get_vocab(model) else {
             throw ModelEngineError.modelLoadFailed("model has no vocab")
+        }
+
+        // A caller-supplied temperature gets a throwaway chain; the cached chains stay untouched.
+        var temporarySampler: UnsafeMutablePointer<llama_sampler>?
+        defer { if let temporarySampler { llama_sampler_free(temporarySampler) } }
+        let activeSampler: UnsafeMutablePointer<llama_sampler>
+        if !tools.isEmpty {
+            activeSampler = toolSampler
+        } else if let requestedTemperature, requestedTemperature != temperature {
+            guard let chain = Self.makeSampler(temperature: requestedTemperature, topK: topK, topP: topP) else {
+                throw ModelEngineError.modelLoadFailed("sampler chain init failed")
+            }
+            temporarySampler = chain
+            activeSampler = chain
+        } else {
+            activeSampler = answerSampler
         }
 
         let prompt = makePrompt(messages: messages, tools: tools, model: model)
@@ -254,7 +277,7 @@ final class LocalGGUFModelEngine: ModelEngine {
         var generated = 0
 
         for _ in 0..<Int(maxTokens) {
-            let token = llama_sampler_sample(tools.isEmpty ? answerSampler : toolSampler, ctx, -1)
+            let token = llama_sampler_sample(activeSampler, ctx, -1)
             if llama_vocab_is_eog(vocab, token) { break }
 
             // llama_token_to_piece does NOT null-terminate.

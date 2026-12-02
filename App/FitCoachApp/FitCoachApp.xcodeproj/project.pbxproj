@@ -31,6 +31,15 @@
 		400000000000000000000027 /* llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 100000000000000000000029 /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		400000000000000000000030 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000030 /* Localization.swift */; };
 		400000000000000000000031 /* PlanSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000031 /* PlanSummary.swift */; };
+		400000000000000000000050 /* ShoppingModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000050 /* ShoppingModels.swift */; };
+		400000000000000000000051 /* ShoppingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000051 /* ShoppingStore.swift */; };
+		400000000000000000000052 /* MigrosService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000052 /* MigrosService.swift */; };
+		400000000000000000000053 /* ShoppingLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000053 /* ShoppingLinks.swift */; };
+		400000000000000000000054 /* ShoppingSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000054 /* ShoppingSettings.swift */; };
+		400000000000000000000055 /* IngredientExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000055 /* IngredientExtractor.swift */; };
+		400000000000000000000056 /* IngredientPromptProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000056 /* IngredientPromptProvider.swift */; };
+		400000000000000000000057 /* ShoppingViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000057 /* ShoppingViewModel.swift */; };
+		400000000000000000000058 /* ShoppingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000058 /* ShoppingView.swift */; };
 		400000000000000000000032 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000040 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
@@ -85,6 +94,15 @@
 		100000000000000000000029 /* llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = llama.xcframework; path = Frameworks/llama.xcframework; sourceTree = "<group>"; };
 		100000000000000000000030 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		100000000000000000000031 /* PlanSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanSummary.swift; sourceTree = "<group>"; };
+		100000000000000000000050 /* ShoppingModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingModels.swift; sourceTree = "<group>"; };
+		100000000000000000000051 /* ShoppingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingStore.swift; sourceTree = "<group>"; };
+		100000000000000000000052 /* MigrosService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrosService.swift; sourceTree = "<group>"; };
+		100000000000000000000053 /* ShoppingLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingLinks.swift; sourceTree = "<group>"; };
+		100000000000000000000054 /* ShoppingSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingSettings.swift; sourceTree = "<group>"; };
+		100000000000000000000055 /* IngredientExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientExtractor.swift; sourceTree = "<group>"; };
+		100000000000000000000056 /* IngredientPromptProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IngredientPromptProvider.swift; sourceTree = "<group>"; };
+		100000000000000000000057 /* ShoppingViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingViewModel.swift; sourceTree = "<group>"; };
+		100000000000000000000058 /* ShoppingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingView.swift; sourceTree = "<group>"; };
 		100000000000000000000041 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		100000000000000000000042 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		100000000000000000000043 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -155,6 +173,7 @@
 			children = (
 				100000000000000000000011 /* ChatModels.swift */,
 				100000000000000000000031 /* PlanSummary.swift */,
+				100000000000000000000050 /* ShoppingModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -171,6 +190,12 @@
 				100000000000000000000018 /* PlanStore.swift */,
 				100000000000000000000025 /* ModelDownloader.swift */,
 				100000000000000000000030 /* Localization.swift */,
+				100000000000000000000051 /* ShoppingStore.swift */,
+				100000000000000000000052 /* MigrosService.swift */,
+				100000000000000000000053 /* ShoppingLinks.swift */,
+				100000000000000000000054 /* ShoppingSettings.swift */,
+				100000000000000000000055 /* IngredientExtractor.swift */,
+				100000000000000000000056 /* IngredientPromptProvider.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -179,6 +204,7 @@
 			isa = PBXGroup;
 			children = (
 				100000000000000000000019 /* ChatViewModel.swift */,
+				100000000000000000000057 /* ShoppingViewModel.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -190,6 +216,7 @@
 				10000000000000000000001B /* PlansView.swift */,
 				10000000000000000000001C /* SettingsView.swift */,
 				10000000000000000000001D /* DocumentViewer.swift */,
+				100000000000000000000058 /* ShoppingView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -331,6 +358,15 @@
 				400000000000000000000023 /* ModelDownloader.swift in Sources */,
 				400000000000000000000030 /* Localization.swift in Sources */,
 				400000000000000000000031 /* PlanSummary.swift in Sources */,
+				400000000000000000000050 /* ShoppingModels.swift in Sources */,
+				400000000000000000000051 /* ShoppingStore.swift in Sources */,
+				400000000000000000000052 /* MigrosService.swift in Sources */,
+				400000000000000000000053 /* ShoppingLinks.swift in Sources */,
+				400000000000000000000054 /* ShoppingSettings.swift in Sources */,
+				400000000000000000000055 /* IngredientExtractor.swift in Sources */,
+				400000000000000000000056 /* IngredientPromptProvider.swift in Sources */,
+				400000000000000000000057 /* ShoppingViewModel.swift in Sources */,
+				400000000000000000000058 /* ShoppingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

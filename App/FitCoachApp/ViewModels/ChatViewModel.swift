@@ -24,6 +24,16 @@ final class ChatViewModel: ObservableObject {
     private var toolWasCalled = false
     /// Language of the latest user message (app language when unclear). Drives the coach prompt and saved plans.
     private var responseLanguage: AppLanguage = .current
+    /// The on-device engine, shared with the shopping extraction so the model is
+    /// loaded only once. Nil in builds without llama.cpp.
+    var engine: (any ModelEngine)? {
+        #if USE_LLAMA_CPP
+        localEngine
+        #else
+        nil
+        #endif
+    }
+
     /// Max. number of recent messages sent to the model. Keeps the prompt
     /// inside the 4096-token context instead of relying on mid-prompt truncation.
     static let maxHistoryMessages = 12

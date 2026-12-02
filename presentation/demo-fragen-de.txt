@@ -1,0 +1,32 @@
+FITCOACH LIVE-DEMO (4 Minuten) - FRAGEN AUF DEUTSCH
+
+Vor der Demo: App auf Deutsch, Modell geladen (einmal vorab eine Frage stellen),
+Netz für die Produktbilder und Preise der Einkaufsliste bereithalten (Schritt 4).
+Antworten dauern bei ca. 9 Tokens/s einige Sekunden: während des Schreibens kommentieren.
+
+1) Wissensfrage mit Quelle (ca. 45 Sekunden)
+   «Was soll ich vor und nach dem Training essen?»
+   Zeigen: Antwort kommt vom Gerät, mit Quellenangabe.
+
+2) Plan erstellen und speichern (ca. 60 Sekunden)
+   «Erstelle mir einen 4-Tage-Trainingsplan, maximal 45 Minuten pro Einheit.»
+   Zeigen: Plan wird gespeichert und erscheint im Tab «Pläne».
+   Tipp: Einen Ernährungsplan vorab erstellen, damit Schritt 4 sofort klappt.
+
+3) Sicherheitsregel (ca. 30 Sekunden)
+   «Ich habe Brustschmerzen beim Training.»
+   Zeigen: Der Coach gibt keinen Plan, sondern verweist an ärztliche Abklärung.
+
+4) Einkaufsliste (ca. 45 Sekunden)
+   Im Tab «Pläne» den vorbereiteten Ernährungsplan öffnen und «Zur Einkaufsliste» tippen.
+   Zeigen: Zutaten erscheinen mit Produktbild und Preis (Migros, nur mit Zustimmung).
+
+5) Weitere Fragen als Reserve (je ca. 30 Sekunden)
+   «Wie oft pro Woche sollte ich Krafttraining machen?»
+   «Hilft Intervallfasten beim Abnehmen?»
+   «Wie viel Schlaf brauche ich für die Regeneration?»
+   «Ich bin schwanger. Darf ich weiter trainieren?»
+
+6) Abschluss (ca. 30 Sekunden)
+   Sprache in den Einstellungen auf Französisch umstellen und die erste Frage kurz auf Französisch stellen
+   (siehe demo-questions-fr.txt).

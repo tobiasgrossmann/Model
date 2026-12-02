@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var lang: LanguageSettings
+    @EnvironmentObject private var shoppingSettings: ShoppingSettings
     @State private var snapshot: UserHealthData?
 
     var body: some View {
@@ -37,6 +38,16 @@ struct SettingsView: View {
                             snapshot = await HealthDataService.shared.get_user_health_data()
                         }
                     }
+                }
+
+                Section {
+                    Toggle(lang.t(.settingsShoppingSwitch), isOn: $shoppingSettings.searchConsent)
+                    Toggle(lang.t(.settingsShoppingAuto), isOn: $shoppingSettings.autoSearch)
+                        .disabled(!shoppingSettings.searchConsent)
+                } header: {
+                    Text(lang.t(.settingsShoppingSection))
+                } footer: {
+                    Text(lang.t(.shoppingConsentMessage))
                 }
 
                 Section(lang.t(.settingsModelSection)) {

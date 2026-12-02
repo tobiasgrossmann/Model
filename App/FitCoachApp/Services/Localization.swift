@@ -154,6 +154,16 @@ enum L10n {
         case healthEmpty, healthRefresh
         case settingsAboutSection, companyTagline, aboutText, medicalDisclaimer
         case settingsModelSection, modelRuntime, modelPrivacy, technicalDetails
+        // Shopping
+        case tabShopping, shoppingTitle, shoppingEmpty, shoppingToBuy, shoppingBought
+        case shoppingAddItem, shoppingFromPlan, shoppingClearBought, shoppingClearAll, shoppingClearMessage
+        case shoppingFindProducts, shoppingChoose, shoppingOpenInMigros, shoppingInStoreOnly
+        case shoppingSearchOnMigros, shoppingRefreshPrices, shoppingPriceUpdating, shoppingPriceUnknown
+        case shoppingNoProducts, shoppingRetry
+        case shoppingErrOffline, shoppingErrBlocked, shoppingErrBadResponse, shoppingExtractFailed
+        case shoppingExtractReading
+        case shoppingConsentTitle, shoppingConsentMessage, shoppingConsentAllow
+        case settingsShoppingSection, settingsShoppingSwitch, settingsShoppingAuto
     }
 
     // swiftlint:disable:next function_body_length cyclomatic_complexity
@@ -413,10 +423,82 @@ enum L10n {
                     "Fonctionne localement sur ton appareil (llama.cpp).",
                     "Funziona in locale sul tuo dispositivo (llama.cpp).")
         case .modelPrivacy:
-            return ("Gespräche und Gesundheitsdaten werden auf dem Gerät verarbeitet.",
-                    "Les conversations et les données de santé sont traitées sur l'appareil.",
-                    "Le conversazioni e i dati sanitari vengono elaborati sul dispositivo.")
+            return ("Gespräche und Gesundheitsdaten werden auf dem Gerät verarbeitet. Nur Produktsuchanfragen gehen an Migros, wenn du es erlaubst.",
+                    "Les conversations et les données de santé sont traitées sur l'appareil. Seules les recherches de produits contactent Migros, si tu l'autorises.",
+                    "Le conversazioni e i dati sanitari vengono elaborati sul dispositivo. Solo le ricerche di prodotti contattano Migros, se lo consenti.")
         case .technicalDetails: return ("Technische Details", "Détails techniques", "Dettagli tecnici")
+
+        // MARK: Shopping
+        case .tabShopping: return ("Einkauf", "Courses", "Spesa")
+        case .shoppingTitle: return ("Einkaufsliste", "Liste de courses", "Lista della spesa")
+        case .shoppingEmpty:
+            return ("Noch keine Artikel. Erstelle einen Essensplan und öffne ihn mit «Zur Einkaufsliste».",
+                    "Aucun article pour l'instant. Crée un plan repas et ouvre-le avec « À la liste de courses ».",
+                    "Ancora nessun articolo. Crea un piano pasti e aprilo con «Alla lista della spesa».")
+        case .shoppingToBuy: return ("Zu kaufen", "À acheter", "Da comprare")
+        case .shoppingBought: return ("Gekauft", "Acheté", "Acquistato")
+        case .shoppingAddItem: return ("Artikel hinzufügen", "Ajouter un article", "Aggiungi un articolo")
+        case .shoppingFromPlan: return ("Zur Einkaufsliste", "À la liste de courses", "Alla lista della spesa")
+        case .shoppingClearBought: return ("Gekaufte Artikel löschen", "Effacer les articles achetés", "Elimina gli acquistati")
+        case .shoppingClearAll: return ("Liste leeren", "Vider la liste", "Svuota la lista")
+        case .shoppingClearMessage:
+            return ("Das lässt sich nicht rückgängig machen.",
+                    "Cette action est irréversible.",
+                    "Questa azione non può essere annullata.")
+        case .shoppingFindProducts: return ("Produkte suchen", "Chercher des produits", "Cerca prodotti")
+        case .shoppingChoose: return ("Auswählen", "Choisir", "Scegli")
+        case .shoppingOpenInMigros: return ("In Migros öffnen", "Ouvrir dans Migros", "Apri in Migros")
+        case .shoppingSearchOnMigros: return ("In Migros suchen", "Chercher sur Migros", "Cerca su Migros")
+        case .shoppingRefreshPrices:
+            return ("Preise aktualisieren", "Actualiser les prix", "Aggiorna i prezzi")
+        case .shoppingPriceUpdating:
+            return ("Preis wird geprüft …", "Vérification du prix …", "Verifica del prezzo …")
+        case .shoppingPriceUnknown:
+            return ("Preis nicht verfügbar", "Prix non disponible", "Prezzo non disponibile")
+        case .shoppingInStoreOnly: return ("Nur im Laden", "Uniquement en magasin", "Solo in negozio")
+        case .shoppingNoProducts:
+            return ("Keine Produkte gefunden. Artikelnamen anpassen und erneut suchen.",
+                    "Aucun produit trouvé. Modifie le nom de l'article et cherche à nouveau.",
+                    "Nessun prodotto trovato. Modifica il nome dell'articolo e riprova.")
+        case .shoppingRetry: return ("Erneut versuchen", "Réessayer", "Riprova")
+        case .shoppingErrOffline:
+            return ("Keine Verbindung zu migros.ch.",
+                    "Pas de connexion à migros.ch.",
+                    "Nessuna connessione a migros.ch.")
+        case .shoppingErrBlocked:
+            return ("Migros antwortet gerade nicht.",
+                    "Migros ne répond pas pour le moment.",
+                    "Migros non risponde al momento.")
+        case .shoppingErrBadResponse:
+            return ("Die Antwort von Migros konnte nicht gelesen werden.",
+                    "La réponse de Migros n'a pas pu être lue.",
+                    "La risposta di Migros non è leggibile.")
+        case .shoppingExtractFailed:
+            return ("Die Zutaten konnten nicht gelesen werden. Füge die Artikel manuell hinzu.",
+                    "Les ingrédients n'ont pas pu être lus. Ajoute les articles manuellement.",
+                    "Gli ingredienti non sono leggibili. Aggiungi gli articoli manualmente.")
+        case .shoppingExtractReading:
+            return ("Zutaten werden gelesen …",
+                    "Lecture des ingrédients …",
+                    "Lettura degli ingredienti …")
+        case .shoppingConsentTitle:
+            return ("Produkte bei Migros suchen?",
+                    "Chercher des produits chez Migros ?",
+                    "Cercare prodotti da Migros?")
+        case .shoppingConsentMessage:
+            return ("Für die Produktsuche wird der Artikelname an migros.ch gesendet. Es werden keine Gesundheitsdaten und keine Pläne gesendet.",
+                    "Pour la recherche de produits, le nom de l'article est envoyé à migros.ch. Aucune donnée de santé et aucun plan ne sont envoyés.",
+                    "Per la ricerca di prodotti, il nome dell'articolo viene inviato a migros.ch. Nessun dato sanitario e nessun piano vengono inviati.")
+        case .shoppingConsentAllow: return ("Erlauben", "Autoriser", "Consenti")
+        case .settingsShoppingSection: return ("Einkauf", "Courses", "Spesa")
+        case .settingsShoppingSwitch:
+            return ("Produktsuche mit Migros",
+                    "Recherche de produits avec Migros",
+                    "Ricerca prodotti con Migros")
+        case .settingsShoppingAuto:
+            return ("Produkte automatisch suchen",
+                    "Chercher les produits automatiquement",
+                    "Cerca i prodotti automaticamente")
         }
     }
 }

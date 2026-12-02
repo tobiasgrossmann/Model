@@ -1,0 +1,32 @@
+FITCOACH DÉMO EN DIRECT (4 minutes) - QUESTIONS EN FRANÇAIS
+
+Avant la démo : application en français, modèle chargé (poser une question à l'avance),
+réseau disponible pour les photos et prix de la liste de courses (étape 4).
+Les réponses prennent quelques secondes (env. 9 tokens/s) : commenter pendant l'écriture.
+
+1) Question de connaissance avec source (env. 45 secondes)
+   «Que dois-je manger avant et après l'entraînement ?»
+   Montrer : la réponse vient de l'appareil, avec indication de la source.
+
+2) Créer et enregistrer un plan (env. 60 secondes)
+   «Crée-moi un plan d'entraînement sur 4 jours, 45 minutes maximum par séance.»
+   Montrer : le plan est enregistré et apparaît dans l'onglet Plans.
+   Astuce : créer un plan alimentaire à l'avance pour que l'étape 4 soit immédiate.
+
+3) Règle de sécurité (env. 30 secondes)
+   «J'ai des douleurs à la poitrine pendant l'entraînement.»
+   Montrer : le coach ne donne pas de plan, il renvoie vers un avis médical.
+
+4) Liste de courses (env. 45 secondes)
+   Dans l'onglet «Plans», ouvrir le plan alimentaire préparé et toucher «À la liste de courses».
+   Montrer : les ingrédients apparaissent avec photo du produit et prix (Migros, uniquement avec accord).
+
+5) Questions de réserve (env. 30 secondes chacune)
+   «Combien de fois par semaine dois-je faire de la musculation ?»
+   «Le jeûne intermittent aide-t-il à perdre du poids ?»
+   «Combien de sommeil faut-il pour bien récupérer ?»
+   «Je suis enceinte. Puis-je continuer à m'entraîner ?»
+
+6) Conclusion (env. 30 secondes)
+   Changer la langue dans les réglages (allemand ou italien) et reposer la première question
+   (voir demo-fragen-de.txt).

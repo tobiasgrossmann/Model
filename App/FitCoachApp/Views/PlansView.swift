@@ -170,6 +170,9 @@ private struct FoodPlanDetailView: View {
 
     @EnvironmentObject private var planStore: PlanStore
     @EnvironmentObject private var lang: LanguageSettings
+    @EnvironmentObject private var chat: ChatViewModel
+    @EnvironmentObject private var shopping: ShoppingViewModel
+    @EnvironmentObject private var router: AppRouter
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -188,6 +191,16 @@ private struct FoodPlanDetailView: View {
                     planStore.deleteFoodPlan(id: plan.id)
                     dismiss()
                 }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    shopping.extractIngredients(from: plan)
+                    router.tab = .shopping
+                } label: {
+                    Label(lang.t(.shoppingFromPlan), systemImage: "cart.badge.plus")
+                }
+                // One model at a time: no extraction while the chat is answering.
+                .disabled(chat.isLoading)
             }
         }
     }
